@@ -1,6 +1,5 @@
 package com.ashcrest.sora.settings
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -20,8 +18,6 @@ import androidx.compose.ui.unit.dp
 import com.ashcrest.sora.app.HomeUiState
 import com.ashcrest.sora.app.SoraGroupTitle
 import com.ashcrest.sora.app.SoraPageScaffold
-import com.ashcrest.sora.scripts.ScriptsScreen
-import com.ashcrest.sora.scripts.UserScript
 import com.ashcrest.sora.util.UrlResolver
 import com.ashcrest.sora.util.VersionInfo
 import top.yukonga.miuix.kmp.basic.Text
@@ -30,6 +26,7 @@ import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
@@ -45,7 +42,6 @@ private val REGIONS = listOf(
 )
 
 private enum class SettingsDialog {
-    SearchEngine,
     Region,
     Privacy,
 }
@@ -53,9 +49,7 @@ private enum class SettingsDialog {
 @Composable
 fun SettingsScreen(
     state: HomeUiState,
-    active: Boolean = true,
     bottomPadding: Dp,
-    onOpenUrl: (String) -> Unit,
     onClearWebsiteData: () -> Unit,
     onSetSearchEngine: (String) -> Unit,
     onSetWallpaperEnabled: (Boolean) -> Unit,
@@ -69,46 +63,13 @@ fun SettingsScreen(
     onSetHistoryEnabled: (Boolean) -> Unit,
     onSetAutoRunScripts: (Boolean) -> Unit,
     onClearHistory: () -> Unit,
-    onImportScript: (String) -> Unit,
-    onSetScriptEnabled: (UserScript, Boolean) -> Unit,
-    onDeleteScript: (UserScript) -> Unit,
-    onUpdateScriptSource: (UserScript, String) -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenScripts: () -> Unit,
 ) {
-    var subPage by rememberSaveable { mutableStateOf("main") }
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     val settings = state.settings
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurEnabled = settings.blurEnabled && shaderSupported
-
-    BackHandler(enabled = active && subPage != "main") {
-        subPage = "main"
-    }
-
-    if (subPage == "about") {
-        AboutScreen(
-            blurEnabled = blurEnabled,
-            active = active,
-            bottomPadding = bottomPadding,
-            onBack = { subPage = "main" },
-            onOpenUrl = onOpenUrl,
-        )
-        return
-    }
-
-    if (subPage == "scripts") {
-        ScriptsScreen(
-            scripts = state.scripts,
-            autoRun = settings.autoRunUserScripts,
-            blurEnabled = blurEnabled,
-            bottomPadding = bottomPadding,
-            onBack = { subPage = "main" },
-            onImport = onImportScript,
-            onSetEnabled = onSetScriptEnabled,
-            onDelete = onDeleteScript,
-            onUpdateSource = onUpdateScriptSource,
-        )
-        return
-    }
 
     val engine = UrlResolver.SearchEngine.fromId(settings.searchEngineId)
     val regionLabel = REGIONS.firstOrNull { it.first == settings.wallpaperRegion }?.second
@@ -121,19 +82,6 @@ fun SettingsScreen(
         blurEnabled = blurEnabled,
         bottomPadding = bottomPadding,
         dialogs = { backdrop: Backdrop? ->
-            ChoiceDialog(
-                show = dialog == SettingsDialog.SearchEngine,
-                backdrop = backdrop,
-                title = "默认搜索引擎",
-                summary = "选择搜索框使用的搜索引擎",
-                options = UrlResolver.SearchEngine.entries.map { it.label },
-                selectedIndex = UrlResolver.SearchEngine.entries.indexOf(engine),
-                onDismiss = { dialog = null },
-                onSelect = { index ->
-                    onSetSearchEngine(UrlResolver.SearchEngine.entries[index].id)
-                    dialog = null
-                },
-            )
             ChoiceDialog(
                 show = dialog == SettingsDialog.Region,
                 backdrop = backdrop,
@@ -162,14 +110,19 @@ fun SettingsScreen(
                 onDismiss = { dialog = null },
             )
         },
-    ) {
+    ) { backdrop ->
         item(key = "searchTitle") { SoraGroupTitle("搜索") }
         item(key = "search") {
             GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                ArrowPreference(
+                GlassDropdownPreference(
                     title = "默认搜索引擎",
-                    summary = engine.label,
-                    onClick = { dialog = SettingsDialog.SearchEngine },
+                    summary = "选择搜索框使用的搜索引擎",
+                    items = UrlResolver.SearchEngine.entries.map { it.label },
+                    selectedIndex = UrlResolver.SearchEngine.entries.indexOf(engine),
+                    onSelectedIndexChange = { index ->
+                        onSetSearchEngine(UrlResolver.SearchEngine.entries[index].id)
+                    },
+                    backdrop = backdrop,
                 )
                 SwitchPreference(
                     title = "记录浏览历史",
@@ -263,7 +216,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "用户脚本管理",
                     summary = "共 $scriptCount 个脚本，已启用 $enabledCount 个",
-                    onClick = { subPage = "scripts" },
+                    onClick = onOpenScripts,
                 )
             }
         }
@@ -278,7 +231,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "关于 Sora",
                     summary = "版本 ${VersionInfo.versionName} (${VersionInfo.versionCode})",
-                    onClick = { subPage = "about" },
+                    onClick = onOpenAbout,
                 )
             }
         }

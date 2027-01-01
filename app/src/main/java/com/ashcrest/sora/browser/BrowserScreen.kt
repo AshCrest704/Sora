@@ -6,7 +6,6 @@ import android.content.Context
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -82,8 +81,6 @@ fun BrowserScreen(
 
     var address by remember { mutableStateOf("") }
     var showTabs by remember { mutableStateOf(false) }
-
-    BackHandler(onBack = onBack)
 
     LaunchedEffect(activeTab?.url) {
         address = activeTab?.url.orEmpty().takeUnless { it == "about:blank" }.orEmpty()

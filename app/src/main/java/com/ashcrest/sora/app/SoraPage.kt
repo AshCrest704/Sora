@@ -51,7 +51,7 @@ fun SoraPageScaffold(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     dialogs: @Composable (Backdrop?) -> Unit = {},
-    content: LazyListScope.() -> Unit,
+    content: LazyListScope.(Backdrop?) -> Unit,
 ) {
     val surface = MiuixTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop(backgroundColor = surface)
@@ -75,7 +75,8 @@ fun SoraPageScaffold(
                 isContentScrolled = contentScrolled,
                 backdrop = samplingBackdrop,
                 scrollBehavior = scrollBehavior,
-                expandable = false,
+                expandable = true,
+                progressiveBlur = blurEnabled,
                 navigationIcon = {
                     if (onBack != null) {
                         SoraBackButton(onBack = onBack)
@@ -102,8 +103,9 @@ fun SoraPageScaffold(
                     end = innerPadding.calculateEndPadding(layoutDirection) + 12.dp,
                     bottom = bottomPadding + 24.dp,
                 ),
-                content = content,
-            )
+            ) {
+                content(samplingBackdrop)
+            }
             dialogs(samplingBackdrop)
         }
     }

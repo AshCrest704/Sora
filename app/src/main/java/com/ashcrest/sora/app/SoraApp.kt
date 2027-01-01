@@ -66,6 +66,8 @@ fun SoraApp(
     viewModel: SoraViewModel,
     onOpenUrl: (String) -> Unit,
     onClearWebsiteData: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenScripts: () -> Unit,
 ) {
     val context = LocalContext.current
     val shaderSupported = remember { isRuntimeShaderSupported() }
@@ -168,7 +170,6 @@ fun SoraApp(
                             flingBehavior = pagerFlingBehavior,
                             beyondViewportPageCount = 1,
                         ) { pageIndex ->
-                            val active = pagerState.currentPage == pageIndex
                             when (SoraDestination.entries[pageIndex]) {
                                 SoraDestination.Home -> HomeScreen(
                                     state = state,
@@ -213,9 +214,7 @@ fun SoraApp(
 
                                 SoraDestination.Settings -> SettingsScreen(
                                     state = state,
-                                    active = active,
                                     bottomPadding = pageBottomPadding,
-                                    onOpenUrl = onOpenUrl,
                                     onClearWebsiteData = onClearWebsiteData,
                                     onSetSearchEngine = viewModel::setSearchEngine,
                                     onSetWallpaperEnabled = viewModel::setWallpaperEnabled,
@@ -229,10 +228,8 @@ fun SoraApp(
                                     onSetHistoryEnabled = viewModel::setHistoryEnabled,
                                     onSetAutoRunScripts = viewModel::setAutoRunScripts,
                                     onClearHistory = viewModel::clearHistory,
-                                    onImportScript = viewModel::importUserScript,
-                                    onSetScriptEnabled = viewModel::setUserScriptEnabled,
-                                    onDeleteScript = viewModel::deleteUserScript,
-                                    onUpdateScriptSource = viewModel::updateUserScriptSource,
+                                    onOpenAbout = onOpenAbout,
+                                    onOpenScripts = onOpenScripts,
                                 )
                             }
                         }

@@ -149,6 +149,7 @@ fun AboutScreen(
                 backdrop = samplingBackdrop,
                 scrollBehavior = topAppBarScrollBehavior,
                 expandable = false,
+                progressiveBlur = blurEnabled,
                 titleAlpha = { titleAlpha },
                 navigationIcon = {
                     SoraBackButton(onBack = onBack)
