@@ -87,7 +87,7 @@ fun SoraApp(
         navigation.select(SoraDestination.Home.ordinal)
     }
 
-    SoraTheme(colorMode = state.settings.colorMode, smoothCorners = state.settings.smoothCorners) {
+    SoraTheme(settings = state.settings) {
         val surface = MiuixTheme.colorScheme.surface
         val blurActive = state.settings.blurEnabled && shaderSupported
         val page: LayerBackdrop? = if (blurActive) rememberLayerBackdrop(backgroundColor = surface) else null

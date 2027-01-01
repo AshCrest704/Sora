@@ -1,7 +1,8 @@
 package com.ashcrest.sora
 
-import android.os.Bundle
 import android.content.pm.ApplicationInfo
+import android.os.Build
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,10 +29,12 @@ import com.ashcrest.sora.app.SoraTheme
 import com.ashcrest.sora.app.SoraViewModel
 import com.ashcrest.sora.browser.BrowserController
 import com.ashcrest.sora.browser.BrowserScreen
+import com.ashcrest.sora.data.preferences.SoraPreferences
 import com.ashcrest.sora.scripts.ScriptsScreen
 import com.ashcrest.sora.settings.AboutScreen
 import com.ashcrest.sora.settings.ThemeSettingsScreen
 import kotlinx.serialization.Serializable
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -62,23 +65,39 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: SoraViewModel by viewModels()
     private lateinit var browserController: BrowserController
-    private var appliedPredictiveBack: Boolean? = null
+    private var predictiveBackEnabled = true
+    private var predictiveBackMirrorMissing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val mirroredPredictiveBack = SoraPreferences.readPredictiveBackEnabledSync(this)
+        predictiveBackMirrorMissing = mirroredPredictiveBack == null
+        predictiveBackEnabled = savedInstanceState?.getBoolean(KEY_PREDICTIVE_BACK, mirroredPredictiveBack ?: true)
+            ?: mirroredPredictiveBack
+            ?: true
+        applyPredictiveBack(predictiveBackEnabled)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         browserController = BrowserController(application as SoraApplication)
+        val onPredictiveBackChange: (Boolean) -> Unit = { enabled ->
+            predictiveBackEnabled = enabled
+            SoraPreferences.writePredictiveBackEnabledSync(applicationContext, enabled)
+            applyPredictiveBack(enabled)
+            recreateWithoutTransition()
+        }
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-            LaunchedEffect(state.settingsLoaded, state.settings.predictiveBackEnabled) {
-                if (!state.settingsLoaded) return@LaunchedEffect
-                val next = state.settings.predictiveBackEnabled
-                val previous = appliedPredictiveBack
-                appliedPredictiveBack = next
-                setPredictiveBackEnabled(next)
-                if (previous != null && previous != next) recreateWithoutTransition()
+            LaunchedEffect(state.settingsLoaded) {
+                if (!state.settingsLoaded || !predictiveBackMirrorMissing) return@LaunchedEffect
+                predictiveBackMirrorMissing = false
+                val persisted = state.settings.predictiveBackEnabled
+                SoraPreferences.writePredictiveBackEnabledSync(applicationContext, persisted)
+                if (persisted != predictiveBackEnabled) {
+                    predictiveBackEnabled = persisted
+                    applyPredictiveBack(persisted)
+                    recreateWithoutTransition()
+                }
             }
 
             LaunchedEffect(state.settings) {
@@ -150,7 +169,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 entry<SoraRoute.Browser>(swipeDismiss = entrySwipe) {
-                    SoraTheme(colorMode = state.settings.colorMode, smoothCorners = state.settings.smoothCorners) {
+                    SoraTheme(settings = state.settings) {
                         BrowserScreen(
                             controller = browserController,
                             onBack = {
@@ -162,7 +181,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 entry<SoraRoute.About>(swipeDismiss = entrySwipe) {
-                    SoraTheme(colorMode = state.settings.colorMode, smoothCorners = state.settings.smoothCorners) {
+                    SoraTheme(settings = state.settings) {
                         AboutScreen(
                             blurEnabled = blurActive,
                             active = navController.backStack.lastOrNull() == SoraRoute.About,
@@ -177,7 +196,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 entry<SoraRoute.Scripts>(swipeDismiss = entrySwipe) {
-                    SoraTheme(colorMode = state.settings.colorMode, smoothCorners = state.settings.smoothCorners) {
+                    SoraTheme(settings = state.settings) {
                         ScriptsScreen(
                             scripts = state.scripts,
                             autoRun = state.settings.autoRunUserScripts,
@@ -196,13 +215,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 entry<SoraRoute.Theme>(swipeDismiss = entrySwipe) {
-                    SoraTheme(colorMode = state.settings.colorMode, smoothCorners = state.settings.smoothCorners) {
+                    SoraTheme(settings = state.settings) {
                         ThemeSettingsScreen(
                             colorMode = state.settings.colorMode,
                             blurEnabled = state.settings.blurEnabled,
                             uiScale = state.settings.uiScale,
                             predictiveBackEnabled = state.settings.predictiveBackEnabled,
                             swipeBackEnabled = state.settings.swipeBackEnabled,
+                            accentIndex = state.settings.monetAccentIndex,
+                            paletteStyle = state.settings.monetPaletteStyle,
+                            colorSpec = state.settings.monetColorSpec,
+                            pureBlack = state.settings.monetPureBlack,
                             bottomPadding = secondaryBottomPadding,
                             onBack = {
                                 if (navController.backStack.lastOrNull() == SoraRoute.Theme) {
@@ -212,8 +235,15 @@ class MainActivity : ComponentActivity() {
                             onSetColorMode = viewModel::setColorMode,
                             onSetBlurEnabled = viewModel::setBlurEnabled,
                             onSetUiScale = viewModel::setUiScale,
-                            onSetPredictiveBackEnabled = viewModel::setPredictiveBackEnabled,
+                            onSetPredictiveBackEnabled = { enabled ->
+                                viewModel.setPredictiveBackEnabled(enabled)
+                                onPredictiveBackChange(enabled)
+                            },
                             onSetSwipeBackEnabled = viewModel::setSwipeBackEnabled,
+                            onSetAccentIndex = viewModel::setMonetAccentIndex,
+                            onSetPaletteStyle = viewModel::setMonetPaletteStyle,
+                            onSetColorSpec = viewModel::setMonetColorSpec,
+                            onSetPureBlack = viewModel::setMonetPureBlack,
                         )
                     }
                 }
@@ -227,15 +257,12 @@ class MainActivity : ComponentActivity() {
         if (::browserController.isInitialized) browserController.persistTabsNow()
     }
 
-    @Suppress("PrivateApi")
-    private fun setPredictiveBackEnabled(enabled: Boolean) {
-        runCatching {
-            val method = ApplicationInfo::class.java.getDeclaredMethod(
-                "setEnableOnBackInvokedCallback",
-                Boolean::class.javaPrimitiveType,
+    private fun applyPredictiveBack(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            HiddenApiBypass.addHiddenApiExemptions(
+                "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback",
             )
-            method.isAccessible = true
-            method.invoke(applicationInfo, enabled)
+            setEnableOnBackInvokedCallback(applicationInfo, enabled)
         }
     }
 
@@ -251,5 +278,28 @@ class MainActivity : ComponentActivity() {
             browserController.destroy()
         }
         super.onDestroy()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_PREDICTIVE_BACK, predictiveBackEnabled)
+    }
+
+    private companion object {
+        const val KEY_PREDICTIVE_BACK = "predictive_back"
+
+        @Suppress("PrivateApi")
+        fun setEnableOnBackInvokedCallback(appInfo: ApplicationInfo, enable: Boolean) {
+            try {
+                val method = ApplicationInfo::class.java.getDeclaredMethod(
+                    "setEnableOnBackInvokedCallback",
+                    Boolean::class.javaPrimitiveType,
+                )
+                method.isAccessible = true
+                method.invoke(appInfo, enable)
+            } catch (_: ReflectiveOperationException) {
+            } catch (_: SecurityException) {
+            }
+        }
     }
 }

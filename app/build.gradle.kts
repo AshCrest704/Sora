@@ -156,6 +156,7 @@ dependencies {
     implementation(libs.miuix.squircle)
     implementation(libs.miuix.material)
     implementation(libs.miuix.nav)
+    implementation(libs.hiddenapibypass)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

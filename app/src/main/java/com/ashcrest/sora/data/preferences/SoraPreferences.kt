@@ -31,6 +31,10 @@ data class SoraSettings(
     val uiScale: Float = 1f,
     val predictiveBackEnabled: Boolean = true,
     val swipeBackEnabled: Boolean = true,
+    val monetAccentIndex: Int = 0,
+    val monetPaletteStyle: Int = 0,
+    val monetColorSpec: Int = 0,
+    val monetPureBlack: Boolean = false,
 )
 
 class SoraPreferences(private val context: Context) {
@@ -52,6 +56,10 @@ class SoraPreferences(private val context: Context) {
         val uiScale = floatPreferencesKey("ui_scale")
         val predictiveBack = booleanPreferencesKey("predictive_back_enabled")
         val swipeBack = booleanPreferencesKey("swipe_back_enabled")
+        val monetAccentIndex = intPreferencesKey("monet_accent_index")
+        val monetPaletteStyle = intPreferencesKey("monet_palette_style")
+        val monetColorSpec = intPreferencesKey("monet_color_spec")
+        val monetPureBlack = booleanPreferencesKey("monet_pure_black")
     }
 
     val settings: Flow<SoraSettings> = context.soraDataStore.data.map { prefs ->
@@ -72,6 +80,10 @@ class SoraPreferences(private val context: Context) {
             uiScale = prefs[Keys.uiScale] ?: 1f,
             predictiveBackEnabled = prefs[Keys.predictiveBack] ?: true,
             swipeBackEnabled = prefs[Keys.swipeBack] ?: true,
+            monetAccentIndex = prefs[Keys.monetAccentIndex] ?: 0,
+            monetPaletteStyle = prefs[Keys.monetPaletteStyle] ?: 0,
+            monetColorSpec = prefs[Keys.monetColorSpec] ?: 0,
+            monetPureBlack = prefs[Keys.monetPureBlack] ?: false,
         )
     }
 
@@ -81,11 +93,25 @@ class SoraPreferences(private val context: Context) {
 
     suspend fun setUiScale(scale: Float) = context.soraDataStore.edit { it[Keys.uiScale] = scale }
 
-    suspend fun setPredictiveBackEnabled(enabled: Boolean) =
+    suspend fun setPredictiveBackEnabled(enabled: Boolean) {
+        writePredictiveBackEnabledSync(context, enabled)
         context.soraDataStore.edit { it[Keys.predictiveBack] = enabled }
+    }
 
     suspend fun setSwipeBackEnabled(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.swipeBack] = enabled }
+
+    suspend fun setMonetAccentIndex(index: Int) =
+        context.soraDataStore.edit { it[Keys.monetAccentIndex] = index }
+
+    suspend fun setMonetPaletteStyle(index: Int) =
+        context.soraDataStore.edit { it[Keys.monetPaletteStyle] = index }
+
+    suspend fun setMonetColorSpec(index: Int) =
+        context.soraDataStore.edit { it[Keys.monetColorSpec] = index }
+
+    suspend fun setMonetPureBlack(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.monetPureBlack] = enabled }
 
     suspend fun setBingWallpaperEnabled(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.bingWallpaper] = enabled }
@@ -119,4 +145,21 @@ class SoraPreferences(private val context: Context) {
 
     suspend fun setDefaultStartPage(page: String) =
         context.soraDataStore.edit { it[Keys.defaultStartPage] = page }
+
+    companion object {
+        private const val RUNTIME_PREFS = "sora_runtime"
+        private const val KEY_PREDICTIVE_BACK_ENABLED = "predictive_back_enabled"
+
+        fun readPredictiveBackEnabledSync(context: Context): Boolean? =
+            context.getSharedPreferences(RUNTIME_PREFS, Context.MODE_PRIVATE)
+                .takeIf { it.contains(KEY_PREDICTIVE_BACK_ENABLED) }
+                ?.getBoolean(KEY_PREDICTIVE_BACK_ENABLED, true)
+
+        fun writePredictiveBackEnabledSync(context: Context, enabled: Boolean) {
+            context.getSharedPreferences(RUNTIME_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_PREDICTIVE_BACK_ENABLED, enabled)
+                .apply()
+        }
+    }
 }

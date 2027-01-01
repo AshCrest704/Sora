@@ -1,5 +1,10 @@
 package com.ashcrest.sora.settings
 
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +50,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ashcrest.sora.app.SoraGroupTitle
+import com.ashcrest.sora.app.SoraAccentOptions
+import com.ashcrest.sora.app.SoraColorSpecOptions
 import com.ashcrest.sora.app.SoraPageScaffold
+import com.ashcrest.sora.app.SoraPaletteStyleOptions
+import com.ashcrest.sora.app.rememberMonetPreviewColors
+import com.ashcrest.sora.app.soraPaletteStyleFor
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Slider
@@ -56,6 +66,7 @@ import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -64,17 +75,20 @@ import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec
-import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import kotlin.math.roundToInt
 
 private const val MIN_UI_SCALE = 0.8f
 private const val MAX_UI_SCALE = 1.1f
 private val UiScaleKeyPoints = listOf(80f, 90f, 100f, 110f)
+private val Spec2025SupportedPaletteStyles = setOf(
+    ThemePaletteStyle.TonalSpot,
+    ThemePaletteStyle.Neutral,
+    ThemePaletteStyle.Vibrant,
+    ThemePaletteStyle.Expressive,
+)
 
 /**
  * 主题设置页。结构参照 Miuix 官方示例 `example/shared/.../ThemeSettingsPage.kt`：
@@ -88,6 +102,10 @@ fun ThemeSettingsScreen(
     uiScale: Float,
     predictiveBackEnabled: Boolean,
     swipeBackEnabled: Boolean,
+    accentIndex: Int,
+    paletteStyle: Int,
+    colorSpec: Int,
+    pureBlack: Boolean,
     bottomPadding: Dp,
     onBack: () -> Unit,
     onSetColorMode: (Int) -> Unit,
@@ -95,6 +113,10 @@ fun ThemeSettingsScreen(
     onSetUiScale: (Float) -> Unit,
     onSetPredictiveBackEnabled: (Boolean) -> Unit,
     onSetSwipeBackEnabled: (Boolean) -> Unit,
+    onSetAccentIndex: (Int) -> Unit,
+    onSetPaletteStyle: (Int) -> Unit,
+    onSetColorSpec: (Int) -> Unit,
+    onSetPureBlack: (Boolean) -> Unit,
 ) {
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val systemDark = isSystemInDarkTheme()
@@ -108,7 +130,6 @@ fun ThemeSettingsScreen(
 
     SoraPageScaffold(
         title = "主题设置",
-        subtitle = "自定义更多主题选项",
         blurEnabled = blurEnabled && shaderSupported,
         bottomPadding = bottomPadding,
         onBack = onBack,
@@ -124,7 +145,11 @@ fun ThemeSettingsScreen(
                 ThemeModePreview(
                     title = "浅色模式",
                     dark = false,
-                    monetColors = if (isMonet) rememberMonetPreviewColors(dark = false) else null,
+                    monetColors = if (isMonet) {
+                        rememberMonetPreviewColors(accentIndex, paletteStyle, colorSpec, dark = false)
+                    } else {
+                        null
+                    },
                     isSelected = !isDark,
                     onClick = { onSetColorMode(if (isMonet) 4 else 1) },
                     modifier = Modifier.weight(1f),
@@ -132,7 +157,11 @@ fun ThemeSettingsScreen(
                 ThemeModePreview(
                     title = "深色模式",
                     dark = true,
-                    monetColors = if (isMonet) rememberMonetPreviewColors(dark = true) else null,
+                    monetColors = if (isMonet) {
+                        rememberMonetPreviewColors(accentIndex, paletteStyle, colorSpec, dark = true)
+                    } else {
+                        null
+                    },
                     isSelected = isDark,
                     onClick = { onSetColorMode(if (isMonet) 5 else 2) },
                     modifier = Modifier.weight(1f),
@@ -173,6 +202,50 @@ fun ThemeSettingsScreen(
                         )
                     },
                 )
+                CapturedAnimatedVisibility(
+                    visible = isMonet,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Column {
+                        GlassDropdownPreference(
+                            title = "强调色",
+                            backdrop = backdrop,
+                            items = SoraAccentOptions,
+                            selectedIndex = accentIndex.coerceIn(0, SoraAccentOptions.lastIndex),
+                            onSelectedIndexChange = onSetAccentIndex,
+                        )
+                        GlassDropdownPreference(
+                            title = "色彩风格",
+                            backdrop = backdrop,
+                            items = SoraPaletteStyleOptions,
+                            selectedIndex = paletteStyle.coerceIn(0, SoraPaletteStyleOptions.lastIndex),
+                            onSelectedIndexChange = onSetPaletteStyle,
+                        )
+                        val currentStyle = soraPaletteStyleFor(paletteStyle)
+                        val isCmf = currentStyle == ThemePaletteStyle.Cmf
+                        val isSpec2025Supported = currentStyle in Spec2025SupportedPaletteStyles
+                        val (colorSpecItems, colorSpecIndex, colorSpecEnabled) = when {
+                            isCmf -> Triple(listOf("Spec 2026"), 0, false)
+                            !isSpec2025Supported -> Triple(listOf("Spec 2021"), 0, false)
+                            else -> Triple(SoraColorSpecOptions, colorSpec.coerceIn(0, SoraColorSpecOptions.lastIndex), true)
+                        }
+                        GlassDropdownPreference(
+                            title = "色彩标准",
+                            backdrop = backdrop,
+                            enabled = colorSpecEnabled,
+                            items = colorSpecItems,
+                            selectedIndex = colorSpecIndex,
+                            onSelectedIndexChange = onSetColorSpec,
+                        )
+                        SwitchPreference(
+                            title = "纯黑背景",
+                            summary = "深色模式下使用纯黑背景",
+                            checked = pureBlack,
+                            onCheckedChange = onSetPureBlack,
+                        )
+                    }
+                }
             }
         }
 
@@ -316,18 +389,6 @@ private fun ThemeModeIllustration(
                 }
             },
     )
-}
-
-@Composable
-private fun rememberMonetPreviewColors(dark: Boolean): Colors {
-    val controller = remember(dark) {
-        ThemeController(
-            colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
-            colorSpec = ThemeColorSpec.Spec2021,
-            paletteStyle = ThemePaletteStyle.TonalSpot,
-        )
-    }
-    return controller.currentColors()
 }
 
 private val ThemeIllustrationGradientColors = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))

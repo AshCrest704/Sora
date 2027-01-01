@@ -261,6 +261,10 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
     fun setUiScale(scale: Float) = persist { app.preferences.setUiScale(scale) }
     fun setPredictiveBackEnabled(enabled: Boolean) = persist { app.preferences.setPredictiveBackEnabled(enabled) }
     fun setSwipeBackEnabled(enabled: Boolean) = persist { app.preferences.setSwipeBackEnabled(enabled) }
+    fun setMonetAccentIndex(index: Int) = persist { app.preferences.setMonetAccentIndex(index) }
+    fun setMonetPaletteStyle(index: Int) = persist { app.preferences.setMonetPaletteStyle(index) }
+    fun setMonetColorSpec(index: Int) = persist { app.preferences.setMonetColorSpec(index) }
+    fun setMonetPureBlack(enabled: Boolean) = persist { app.preferences.setMonetPureBlack(enabled) }
     fun setWallpaperRegionPreference(region: String) = setWallpaperRegion(region)
     fun setAutoRunScripts(enabled: Boolean) = persist { app.preferences.setAutoRunScripts(enabled) }
     fun setRestoreTabs(enabled: Boolean) = persist { app.preferences.setRestoreTabs(enabled) }
