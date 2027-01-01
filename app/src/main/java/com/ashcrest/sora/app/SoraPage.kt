@@ -48,6 +48,7 @@ fun SoraPageScaffold(
     title: String,
     blurEnabled: Boolean,
     bottomPadding: Dp,
+    subtitle: String = "",
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     dialogs: @Composable (Backdrop?) -> Unit = {},
@@ -72,6 +73,7 @@ fun SoraPageScaffold(
         topBar = {
             GlassTopAppBar(
                 title = title,
+                subtitle = subtitle,
                 isContentScrolled = contentScrolled,
                 backdrop = samplingBackdrop,
                 scrollBehavior = scrollBehavior,

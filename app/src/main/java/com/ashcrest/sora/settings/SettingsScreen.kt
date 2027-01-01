@@ -63,6 +63,7 @@ fun SettingsScreen(
     onSetHistoryEnabled: (Boolean) -> Unit,
     onSetAutoRunScripts: (Boolean) -> Unit,
     onClearHistory: () -> Unit,
+    onOpenTheme: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenScripts: () -> Unit,
 ) {
@@ -111,6 +112,16 @@ fun SettingsScreen(
             )
         },
     ) { backdrop ->
+        item(key = "themeTitle") { SoraGroupTitle("主题") }
+        item(key = "theme") {
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                ArrowPreference(
+                    title = "主题设置",
+                    summary = "自定义更多主题选项",
+                    onClick = onOpenTheme,
+                )
+            }
+        }
         item(key = "searchTitle") { SoraGroupTitle("搜索") }
         item(key = "search") {
             GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {

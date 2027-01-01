@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +16,7 @@ private val Context.soraDataStore: DataStore<Preferences> by preferencesDataStor
 
 data class SoraSettings(
     val searchEngineId: String = "bing",
+    val colorMode: Int = 0,
     val bingWallpaperEnabled: Boolean = false,
     val wallpaperRegion: String = "zh-CN",
     val autoRunUserScripts: Boolean = true,
@@ -25,12 +28,16 @@ data class SoraSettings(
     val thirdPartyCookiesEnabled: Boolean = false,
     val historyEnabled: Boolean = true,
     val defaultStartPage: String = "home",
+    val uiScale: Float = 1f,
+    val predictiveBackEnabled: Boolean = true,
+    val swipeBackEnabled: Boolean = true,
 )
 
 class SoraPreferences(private val context: Context) {
 
     private object Keys {
         val searchEngine = stringPreferencesKey("search_engine")
+        val colorMode = intPreferencesKey("color_mode")
         val bingWallpaper = booleanPreferencesKey("bing_wallpaper_enabled")
         val wallpaperRegion = stringPreferencesKey("wallpaper_region")
         val autoRunScripts = booleanPreferencesKey("auto_run_scripts")
@@ -42,11 +49,15 @@ class SoraPreferences(private val context: Context) {
         val thirdPartyCookiesEnabled = booleanPreferencesKey("third_party_cookies_enabled")
         val historyEnabled = booleanPreferencesKey("history_enabled")
         val defaultStartPage = stringPreferencesKey("default_start_page")
+        val uiScale = floatPreferencesKey("ui_scale")
+        val predictiveBack = booleanPreferencesKey("predictive_back_enabled")
+        val swipeBack = booleanPreferencesKey("swipe_back_enabled")
     }
 
     val settings: Flow<SoraSettings> = context.soraDataStore.data.map { prefs ->
         SoraSettings(
             searchEngineId = prefs[Keys.searchEngine] ?: "bing",
+            colorMode = prefs[Keys.colorMode] ?: 0,
             bingWallpaperEnabled = prefs[Keys.bingWallpaper] ?: false,
             wallpaperRegion = prefs[Keys.wallpaperRegion] ?: "zh-CN",
             autoRunUserScripts = prefs[Keys.autoRunScripts] ?: true,
@@ -58,10 +69,23 @@ class SoraPreferences(private val context: Context) {
             thirdPartyCookiesEnabled = prefs[Keys.thirdPartyCookiesEnabled] ?: false,
             historyEnabled = prefs[Keys.historyEnabled] ?: true,
             defaultStartPage = prefs[Keys.defaultStartPage] ?: "home",
+            uiScale = prefs[Keys.uiScale] ?: 1f,
+            predictiveBackEnabled = prefs[Keys.predictiveBack] ?: true,
+            swipeBackEnabled = prefs[Keys.swipeBack] ?: true,
         )
     }
 
     suspend fun setSearchEngine(id: String) = context.soraDataStore.edit { it[Keys.searchEngine] = id }
+
+    suspend fun setColorMode(mode: Int) = context.soraDataStore.edit { it[Keys.colorMode] = mode }
+
+    suspend fun setUiScale(scale: Float) = context.soraDataStore.edit { it[Keys.uiScale] = scale }
+
+    suspend fun setPredictiveBackEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.predictiveBack] = enabled }
+
+    suspend fun setSwipeBackEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.swipeBack] = enabled }
 
     suspend fun setBingWallpaperEnabled(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.bingWallpaper] = enabled }

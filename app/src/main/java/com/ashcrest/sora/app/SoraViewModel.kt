@@ -257,6 +257,10 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setSearchEngine(id: String) = persist { app.preferences.setSearchEngine(id) }
+    fun setColorMode(mode: Int) = persist { app.preferences.setColorMode(mode) }
+    fun setUiScale(scale: Float) = persist { app.preferences.setUiScale(scale) }
+    fun setPredictiveBackEnabled(enabled: Boolean) = persist { app.preferences.setPredictiveBackEnabled(enabled) }
+    fun setSwipeBackEnabled(enabled: Boolean) = persist { app.preferences.setSwipeBackEnabled(enabled) }
     fun setWallpaperRegionPreference(region: String) = setWallpaperRegion(region)
     fun setAutoRunScripts(enabled: Boolean) = persist { app.preferences.setAutoRunScripts(enabled) }
     fun setRestoreTabs(enabled: Boolean) = persist { app.preferences.setRestoreTabs(enabled) }

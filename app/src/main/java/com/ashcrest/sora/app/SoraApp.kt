@@ -68,6 +68,7 @@ fun SoraApp(
     onClearWebsiteData: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenScripts: () -> Unit,
+    onOpenTheme: () -> Unit,
 ) {
     val context = LocalContext.current
     val shaderSupported = remember { isRuntimeShaderSupported() }
@@ -86,7 +87,7 @@ fun SoraApp(
         navigation.select(SoraDestination.Home.ordinal)
     }
 
-    SoraTheme(darkTheme = false, smoothCorners = state.settings.smoothCorners) {
+    SoraTheme(colorMode = state.settings.colorMode, smoothCorners = state.settings.smoothCorners) {
         val surface = MiuixTheme.colorScheme.surface
         val blurActive = state.settings.blurEnabled && shaderSupported
         val page: LayerBackdrop? = if (blurActive) rememberLayerBackdrop(backgroundColor = surface) else null
@@ -230,6 +231,7 @@ fun SoraApp(
                                     onClearHistory = viewModel::clearHistory,
                                     onOpenAbout = onOpenAbout,
                                     onOpenScripts = onOpenScripts,
+                                    onOpenTheme = onOpenTheme,
                                 )
                             }
                         }
