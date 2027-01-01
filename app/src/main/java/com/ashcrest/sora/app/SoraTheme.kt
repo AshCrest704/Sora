@@ -56,7 +56,6 @@ fun soraColorSpecFor(index: Int): ThemeColorSpec =
 @Composable
 fun SoraTheme(
     colorMode: Int,
-    smoothCorners: Boolean,
     accentIndex: Int = 0,
     paletteStyle: Int = 0,
     colorSpec: Int = 0,
@@ -87,7 +86,7 @@ fun SoraTheme(
             else -> ThemeController(ColorSchemeMode.System)
         }
     }
-    CompositionLocalProvider(LocalSquircleEnabled provides smoothCorners) {
+    CompositionLocalProvider(LocalSquircleEnabled provides true) {
         MiuixTheme(controller = controller) {
             val colors = MiuixTheme.colorScheme
             if (isMonet && pureBlack && isDark) {
@@ -109,7 +108,6 @@ fun SoraTheme(
 ) {
     SoraTheme(
         colorMode = settings.colorMode,
-        smoothCorners = settings.smoothCorners,
         accentIndex = settings.monetAccentIndex,
         paletteStyle = settings.monetPaletteStyle,
         colorSpec = settings.monetColorSpec,

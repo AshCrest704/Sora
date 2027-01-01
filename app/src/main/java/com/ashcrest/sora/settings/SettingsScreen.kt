@@ -1,25 +1,52 @@
 package com.ashcrest.sora.settings
 
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.ashcrest.sora.app.HomeUiState
 import com.ashcrest.sora.app.SoraGroupTitle
 import com.ashcrest.sora.app.SoraPageScaffold
 import com.ashcrest.sora.util.UrlResolver
 import com.ashcrest.sora.util.VersionInfo
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassCard
@@ -27,6 +54,9 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
@@ -41,6 +71,11 @@ private val REGIONS = listOf(
     "de-DE" to "德国",
 )
 
+private const val BACKGROUND_CUSTOM = 2
+
+private val BACKGROUND_IMAGE_OPTIONS = listOf("默认", "每日壁纸", "自定义")
+private const val MIUI_GALLERY_PICKER = "com.miui.gallery.picker.PickGalleryActivity"
+
 private enum class SettingsDialog {
     Region,
     Privacy,
@@ -52,10 +87,9 @@ fun SettingsScreen(
     bottomPadding: Dp,
     onClearWebsiteData: () -> Unit,
     onSetSearchEngine: (String) -> Unit,
-    onSetWallpaperEnabled: (Boolean) -> Unit,
     onSetWallpaperRegion: (String) -> Unit,
-    onSetBlurEnabled: (Boolean) -> Unit,
-    onSetSmoothCorners: (Boolean) -> Unit,
+    onSetBackgroundImageMode: (Int) -> Unit,
+    onSetCustomBackgroundUri: (String) -> Unit,
     onSetRestoreTabs: (Boolean) -> Unit,
     onSetJavaScriptEnabled: (Boolean) -> Unit,
     onSetCookieAcceptEnabled: (Boolean) -> Unit,
@@ -71,6 +105,43 @@ fun SettingsScreen(
     val settings = state.settings
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurEnabled = settings.blurEnabled && shaderSupported
+    val context = LocalContext.current
+    val backgroundMode = settings.backgroundImageMode.coerceIn(0, BACKGROUND_IMAGE_OPTIONS.lastIndex)
+    val customBackgroundUri = settings.customBackgroundUri
+
+    val galleryPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        onSetCustomBackgroundUri(uri.toString())
+    }
+
+    fun launchGalleryPicker() {
+        val miuiPicker = Intent(Intent.ACTION_PICK).apply {
+            setClassName("com.miui.gallery", MIUI_GALLERY_PICKER)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        val miuiAvailable = runCatching {
+            context.packageManager.resolveActivity(miuiPicker, 0) != null
+        }.getOrDefault(false)
+        if (miuiAvailable) {
+            runCatching { galleryPicker.launch(miuiPicker) }
+        } else {
+            val fallback = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching { galleryPicker.launch(fallback) }
+        }
+    }
 
     val engine = UrlResolver.SearchEngine.fromId(settings.searchEngineId)
     val regionLabel = REGIONS.firstOrNull { it.first == settings.wallpaperRegion }?.second
@@ -144,31 +215,47 @@ fun SettingsScreen(
             }
         }
         item(key = "homeTitle") { SoraGroupTitle("首页") }
-        item(key = "home") {
+        item(key = "wallpaperIntro") {
+            val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
+            Text(
+                text = copyright ?: "每日壁纸：每天自动更换一张 Bing 精选图片作为首页背景。",
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        item(key = "backgroundImage") {
             GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                SwitchPreference(
-                    title = "Bing 每日壁纸",
-                    summary = "首页使用每日图片作为背景",
-                    checked = settings.bingWallpaperEnabled,
-                    onCheckedChange = onSetWallpaperEnabled,
+                GlassDropdownPreference(
+                    title = "背景图像",
+                    summary = "可以选择默认、每日壁纸或自定义图像",
+                    items = BACKGROUND_IMAGE_OPTIONS,
+                    selectedIndex = backgroundMode,
+                    onSelectedIndexChange = { index ->
+                        onSetBackgroundImageMode(index)
+                    },
+                    backdrop = backdrop,
                 )
                 ArrowPreference(
                     title = "壁纸地区",
                     summary = regionLabel,
                     onClick = { dialog = SettingsDialog.Region },
                 )
-                SwitchPreference(
-                    title = "界面模糊效果",
-                    summary = "玻璃顶栏与首页渐进式模糊",
-                    checked = settings.blurEnabled,
-                    onCheckedChange = onSetBlurEnabled,
-                )
-                SwitchPreference(
-                    title = "平滑圆角",
-                    summary = "使用 Miuix 连续圆角绘制",
-                    checked = settings.smoothCorners,
-                    onCheckedChange = onSetSmoothCorners,
-                )
+                CapturedAnimatedVisibility(
+                    visible = backgroundMode == BACKGROUND_CUSTOM,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                        CustomBackgroundCard(
+                            uri = customBackgroundUri,
+                            onClick = { launchGalleryPicker() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                        )
+                    }
+                }
             }
         }
         item(key = "browseTitle") { SoraGroupTitle("浏览") }
@@ -284,6 +371,62 @@ private fun ChoiceDialog(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("取消", style = MiuixTheme.textStyles.button)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CustomBackgroundCard(
+    uri: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasImage = uri.isNotBlank()
+    val shape = RoundedCornerShape(20.dp)
+    val containerColor = MiuixTheme.colorScheme.surfaceContainer
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 220.dp)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(containerColor)
+                .clickable(onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = if (hasImage) "更换自定义背景图像" else "选择自定义背景图像"
+                }
+                .aspectRatio(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (hasImage) {
+                AsyncImage(
+                    model = uri,
+                    contentDescription = "自定义背景图像",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        if (hasImage) Color.Black.copy(alpha = 0.45f)
+                        else MiuixTheme.colorScheme.secondaryContainer,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                    contentDescription = null,
+                    tint = if (hasImage) Color.White else MiuixTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(28.dp),
+                )
             }
         }
     }

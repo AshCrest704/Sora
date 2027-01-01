@@ -19,10 +19,11 @@ data class SoraSettings(
     val colorMode: Int = 0,
     val bingWallpaperEnabled: Boolean = false,
     val wallpaperRegion: String = "zh-CN",
+    val backgroundImageMode: Int = 0,
+    val customBackgroundUri: String = "",
     val autoRunUserScripts: Boolean = true,
     val restoreTabsOnLaunch: Boolean = true,
     val blurEnabled: Boolean = true,
-    val smoothCorners: Boolean = true,
     val javaScriptEnabled: Boolean = true,
     val cookieAcceptEnabled: Boolean = true,
     val thirdPartyCookiesEnabled: Boolean = false,
@@ -44,10 +45,11 @@ class SoraPreferences(private val context: Context) {
         val colorMode = intPreferencesKey("color_mode")
         val bingWallpaper = booleanPreferencesKey("bing_wallpaper_enabled")
         val wallpaperRegion = stringPreferencesKey("wallpaper_region")
+        val backgroundImageMode = intPreferencesKey("background_image_mode")
+        val customBackgroundUri = stringPreferencesKey("custom_background_uri")
         val autoRunScripts = booleanPreferencesKey("auto_run_scripts")
         val restoreTabs = booleanPreferencesKey("restore_tabs")
         val blurEnabled = booleanPreferencesKey("blur_enabled")
-        val smoothCorners = booleanPreferencesKey("smooth_corners")
         val javaScriptEnabled = booleanPreferencesKey("javascript_enabled")
         val cookieAcceptEnabled = booleanPreferencesKey("cookie_accept_enabled")
         val thirdPartyCookiesEnabled = booleanPreferencesKey("third_party_cookies_enabled")
@@ -68,10 +70,12 @@ class SoraPreferences(private val context: Context) {
             colorMode = prefs[Keys.colorMode] ?: 0,
             bingWallpaperEnabled = prefs[Keys.bingWallpaper] ?: false,
             wallpaperRegion = prefs[Keys.wallpaperRegion] ?: "zh-CN",
+            backgroundImageMode = prefs[Keys.backgroundImageMode]
+                ?: if (prefs[Keys.bingWallpaper] == true) 1 else 0,
+            customBackgroundUri = prefs[Keys.customBackgroundUri] ?: "",
             autoRunUserScripts = prefs[Keys.autoRunScripts] ?: true,
             restoreTabsOnLaunch = prefs[Keys.restoreTabs] ?: true,
             blurEnabled = prefs[Keys.blurEnabled] ?: true,
-            smoothCorners = prefs[Keys.smoothCorners] ?: true,
             javaScriptEnabled = prefs[Keys.javaScriptEnabled] ?: true,
             cookieAcceptEnabled = prefs[Keys.cookieAcceptEnabled] ?: true,
             thirdPartyCookiesEnabled = prefs[Keys.thirdPartyCookiesEnabled] ?: false,
@@ -119,6 +123,12 @@ class SoraPreferences(private val context: Context) {
     suspend fun setWallpaperRegion(region: String) =
         context.soraDataStore.edit { it[Keys.wallpaperRegion] = region }
 
+    suspend fun setBackgroundImageMode(mode: Int) =
+        context.soraDataStore.edit { it[Keys.backgroundImageMode] = mode }
+
+    suspend fun setCustomBackgroundUri(uri: String) =
+        context.soraDataStore.edit { it[Keys.customBackgroundUri] = uri }
+
     suspend fun setAutoRunScripts(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.autoRunScripts] = enabled }
 
@@ -127,9 +137,6 @@ class SoraPreferences(private val context: Context) {
 
     suspend fun setBlurEnabled(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.blurEnabled] = enabled }
-
-    suspend fun setSmoothCorners(enabled: Boolean) =
-        context.soraDataStore.edit { it[Keys.smoothCorners] = enabled }
 
     suspend fun setJavaScriptEnabled(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.javaScriptEnabled] = enabled }

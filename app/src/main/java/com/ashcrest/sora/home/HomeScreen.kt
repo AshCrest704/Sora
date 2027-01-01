@@ -89,7 +89,14 @@ fun HomeScreen(
 ) {
     val surface = MiuixTheme.colorScheme.surface
     val wallpaper = state.wallpaper
-    val showWallpaper = state.settings.bingWallpaperEnabled && wallpaper != null
+    val backgroundMode = state.settings.backgroundImageMode
+    val customBackgroundUri = state.settings.customBackgroundUri
+    val backgroundModel: String? = when (backgroundMode) {
+        1 -> wallpaper?.url
+        2 -> customBackgroundUri.takeIf { it.isNotBlank() }
+        else -> null
+    }
+    val showWallpaper = backgroundModel != null
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurActive = state.settings.blurEnabled && shaderSupported
     val contentBackdrop = rememberLayerBackdrop(backgroundColor = surface)
@@ -99,8 +106,8 @@ fun HomeScreen(
     Box(modifier = Modifier.fillMaxSize().background(surface)) {
         if (showWallpaper) {
             AsyncImage(
-                model = wallpaper?.url,
-                contentDescription = "Bing 每日壁纸",
+                model = backgroundModel,
+                contentDescription = if (backgroundMode == 1) "Bing 每日壁纸" else "背景图像",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -152,18 +159,6 @@ fun HomeScreen(
                     Text(
                         text = if (state.editing) "完成" else "编辑",
                         style = MiuixTheme.textStyles.button,
-                    )
-                }
-                if (showWallpaper && wallpaper?.copyright?.isNotBlank() == true) {
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        text = wallpaper.copyright,
-                        style = MiuixTheme.textStyles.body2.copy(
-                            shadow = Shadow(Color.Black.copy(alpha = 0.75f), blurRadius = 4f),
-                        ),
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 24.dp),
                     )
                 }
                 Spacer(Modifier.height(16.dp))

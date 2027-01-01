@@ -58,7 +58,7 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             app.preferences.settings.collect { settings ->
                 _uiState.update { it.copy(settings = settings, settingsLoaded = true) }
-                if (settings.bingWallpaperEnabled) {
+                if (settings.bingWallpaperEnabled || settings.backgroundImageMode == 1) {
                     if (lastWallpaperRegion != settings.wallpaperRegion) {
                         lastWallpaperRegion = settings.wallpaperRegion
                         refreshWallpaper(settings.wallpaperRegion)
@@ -94,6 +94,15 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
             refreshWallpaper(region, force = true)
         }
     }
+
+    fun setBackgroundImageMode(mode: Int) {
+        viewModelScope.launch {
+            app.preferences.setBackgroundImageMode(mode)
+            if (mode == 1) refreshWallpaper(_uiState.value.settings.wallpaperRegion)
+        }
+    }
+
+    fun setCustomBackgroundUri(uri: String) = persist { app.preferences.setCustomBackgroundUri(uri) }
 
     fun refreshWallpaper(region: String = _uiState.value.settings.wallpaperRegion, force: Boolean = false) {
         if (_uiState.value.wallpaperLoading && !force) return
@@ -269,7 +278,6 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoRunScripts(enabled: Boolean) = persist { app.preferences.setAutoRunScripts(enabled) }
     fun setRestoreTabs(enabled: Boolean) = persist { app.preferences.setRestoreTabs(enabled) }
     fun setBlurEnabled(enabled: Boolean) = persist { app.preferences.setBlurEnabled(enabled) }
-    fun setSmoothCorners(enabled: Boolean) = persist { app.preferences.setSmoothCorners(enabled) }
     fun setJavaScriptEnabled(enabled: Boolean) = persist { app.preferences.setJavaScriptEnabled(enabled) }
     fun setCookieAcceptEnabled(enabled: Boolean) = persist { app.preferences.setCookieAcceptEnabled(enabled) }
     fun setThirdPartyCookiesEnabled(enabled: Boolean) = persist { app.preferences.setThirdPartyCookiesEnabled(enabled) }
