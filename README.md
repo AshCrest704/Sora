@@ -106,6 +106,8 @@ CI Release 与本地 Release 使用同一把正式密钥；缺少 Secret 时任�
 - 数据：Room 存书签 / 历史 / 下载 / 脚本，DataStore 存偏好；`SoraMigrations.MIGRATION_1_2` 覆盖 1→2 升级
 - 下载：接管 WebView 下载，交给系统 DownloadManager，保存到 `Download/Sora`，支持进度、取消、打开、分享、重名去重
 - 用户脚本：`.user.js` 导入、metadata 解析、`@match/@include/@exclude/@run-at/@grant/@require/@connect` 识别、启停编辑删除、运行日志
+- 关于页：照搬 Miuix 示例结构，OS3 动态前景模糊背景（Effect Variant OS3）与滚动淡出页头
+- 交互：全部可滚动页面接入 Miuix 越界回弹与滚动终点触感
 
 ## 用户脚本兼容边界
 

@@ -72,6 +72,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun HomeScreen(
@@ -91,6 +93,7 @@ fun HomeScreen(
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurActive = state.settings.blurEnabled && shaderSupported
     val contentBackdrop = rememberLayerBackdrop(backgroundColor = surface)
+    val scrollState = rememberScrollState()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().background(surface)) {
@@ -111,7 +114,9 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .verticalScroll(scrollState, overscrollEffect = null)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .padding(bottom = bottomBarHeight + 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

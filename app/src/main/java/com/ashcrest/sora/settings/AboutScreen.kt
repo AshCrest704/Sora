@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ashcrest.sora.R
+import com.ashcrest.sora.app.effect.BgEffectBackground
 import com.ashcrest.sora.util.VersionInfo
 import com.ashcrest.sora.util.WebViewProvider
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -69,9 +70,12 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 关于页。结构与 Miuix 官方示例 `example/shared/.../AboutPage.kt` 一致：
@@ -94,6 +98,12 @@ fun AboutScreen(
     val surface = MiuixTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop(backgroundColor = surface)
     val samplingBackdrop: Backdrop? = if (blurEnabled) backdrop else null
+    val shaderSupported = remember { isRuntimeShaderSupported() }
+    val effectBackdrop = rememberLayerBackdrop(backgroundColor = surface)
+    val samplingEffectBackdrop: Backdrop? = if (blurEnabled) effectBackdrop else null
+    val onOffsetChanged: (Float) -> Unit = remember(topAppBarScrollBehavior) {
+        { topAppBarScrollBehavior.state.overscrollOffset = it }
+    }
     val logoBlend = remember {
         listOf(
             BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
@@ -161,189 +171,200 @@ fun AboutScreen(
                 .then(if (blurEnabled) Modifier.layerBackdrop(backdrop) else Modifier)
                 .background(surface)
         ) {
-            Layout(
+            BgEffectBackground(
+                dynamicBackground = shaderSupported,
+                isOs3Effect = true,
+                isFullSize = true,
                 modifier = Modifier.fillMaxSize(),
-                content = {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(logoPadding),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(88.dp)
-                                .graphicsLayer {
-                                    val iconProgress = ((scrollProgress - 0.35f) / 0.15f).coerceIn(0f, 1f)
-                                    alpha = 1 - iconProgress
-                                    scaleX = 1 - (iconProgress * 0.05f)
-                                    scaleY = 1 - (iconProgress * 0.05f)
-                                }
-                                .squircleSurface(Color.White, cornerRadius = 24.dp),
-                        ) {
-                            Image(
-                                modifier = Modifier.size(74.dp),
-                                painter = painterResource(R.drawable.ic_launcher_foreground),
-                                contentDescription = null,
-                            )
-                        }
-                        Text(
-                            modifier = Modifier
-                                .padding(top = 12.dp, bottom = 5.dp)
-                                .graphicsLayer {
-                                    val projectNameProgress = ((scrollProgress - 0.20f) / 0.15f).coerceIn(0f, 1f)
-                                    alpha = 1 - projectNameProgress
-                                    scaleX = 1 - (projectNameProgress * 0.05f)
-                                    scaleY = 1 - (projectNameProgress * 0.05f)
-                                }
-                                .then(
-                                    if (samplingBackdrop != null) {
-                                        Modifier.textureBlur(
-                                            backdrop = samplingBackdrop,
-                                            shape = RoundedCornerShape(16.dp),
-                                            blurRadius = 100f,
-                                            noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                                            colors = BlurDefaults.blurColors(blendColors = logoBlend),
-                                            contentBlendMode = BlendMode.DstIn,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                            text = "Sora",
-                            color = MiuixTheme.colorScheme.onBackground,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 35.sp,
-                        )
-                        Text(
+                bgModifier = if (blurEnabled) Modifier.layerBackdrop(effectBackdrop) else Modifier,
+                alpha = { 1f - scrollProgress },
+            ) {
+                Layout(
+                    modifier = Modifier.fillMaxSize(),
+                    content = {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .graphicsLayer {
-                                    val versionProgress = ((scrollProgress - 0.05f) / 0.15f).coerceIn(0f, 1f)
-                                    alpha = 1 - versionProgress
-                                    scaleX = 1 - (versionProgress * 0.05f)
-                                    scaleY = 1 - (versionProgress * 0.05f)
-                                },
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            text = "v" + VersionInfo.versionName + " (" + VersionInfo.versionCode + ")",
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        LazyColumn(
-                            state = lazyListState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
-                            overscrollEffect = null,
-                            contentPadding = listPadding,
+                                .padding(logoPadding),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            item(key = "logoSpacer") {
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .layout { measurable, constraints ->
-                                            val totalHeight = (
-                                                logoHeightPx.intValue -
-                                                    listPadding.calculateTopPadding().roundToPx() +
-                                                    126.dp.roundToPx()
-                                                ).coerceAtLeast(0)
-                                            val placeable = measurable.measure(
-                                                constraints.copy(minHeight = totalHeight, maxHeight = totalHeight),
-                                            )
-                                            layout(placeable.width, placeable.height) {
-                                                placeable.place(0, 0)
-                                            }
-                                        },
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(88.dp)
+                                    .graphicsLayer {
+                                        val iconProgress = ((scrollProgress - 0.35f) / 0.15f).coerceIn(0f, 1f)
+                                        alpha = 1 - iconProgress
+                                        scaleX = 1 - (iconProgress * 0.05f)
+                                        scaleY = 1 - (iconProgress * 0.05f)
+                                    }
+                                    .squircleSurface(Color.White, cornerRadius = 24.dp),
+                            ) {
+                                Image(
+                                    modifier = Modifier.size(74.dp),
+                                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                                    contentDescription = null,
                                 )
                             }
-
-                            item(key = "about") {
-                                Box {
-                                    Spacer(Modifier.fillParentMaxHeight())
-                                    Column(
-                                        modifier = Modifier.padding(bottom = bottomPadding + 24.dp),
-                                    ) {
-                                        GlassCard(
-                                            modifier = Modifier.padding(horizontal = 12.dp),
+                            Text(
+                                modifier = Modifier
+                                    .padding(top = 12.dp, bottom = 5.dp)
+                                    .graphicsLayer {
+                                        val projectNameProgress = ((scrollProgress - 0.20f) / 0.15f).coerceIn(0f, 1f)
+                                        alpha = 1 - projectNameProgress
+                                        scaleX = 1 - (projectNameProgress * 0.05f)
+                                        scaleY = 1 - (projectNameProgress * 0.05f)
+                                    }
+                                    .then(
+                                        if (samplingEffectBackdrop != null) {
+                                            Modifier.textureBlur(
+                                                backdrop = samplingEffectBackdrop,
+                                                shape = RoundedCornerShape(16.dp),
+                                                blurRadius = 100f,
+                                                noiseCoefficient = BlurDefaults.NoiseCoefficient,
+                                                colors = BlurDefaults.blurColors(blendColors = logoBlend),
+                                                contentBlendMode = BlendMode.DstIn,
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                                text = "Sora",
+                                color = MiuixTheme.colorScheme.onBackground,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 35.sp,
+                            )
+                            Text(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        val versionProgress = ((scrollProgress - 0.05f) / 0.15f).coerceIn(0f, 1f)
+                                        alpha = 1 - versionProgress
+                                        scaleX = 1 - (versionProgress * 0.05f)
+                                        scaleY = 1 - (versionProgress * 0.05f)
+                                    },
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                text = "v" + VersionInfo.versionName + " (" + VersionInfo.versionCode + ")",
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+    
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            LazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .scrollEndHaptic()
+                                    .overScrollVertical(onOffsetChanged = onOffsetChanged)
+                                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                                overscrollEffect = null,
+                                contentPadding = listPadding,
+                            ) {
+                                item(key = "logoSpacer") {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .layout { measurable, constraints ->
+                                                val totalHeight = (
+                                                    logoHeightPx.intValue -
+                                                        listPadding.calculateTopPadding().roundToPx() +
+                                                        126.dp.roundToPx()
+                                                    ).coerceAtLeast(0)
+                                                val placeable = measurable.measure(
+                                                    constraints.copy(minHeight = totalHeight, maxHeight = totalHeight),
+                                                )
+                                                layout(placeable.width, placeable.height) {
+                                                    placeable.place(0, 0)
+                                                }
+                                            },
+                                    )
+                                }
+    
+                                item(key = "about") {
+                                    Box {
+                                        Spacer(Modifier.fillParentMaxHeight())
+                                        Column(
+                                            modifier = Modifier.padding(bottom = bottomPadding + 24.dp),
                                         ) {
-                                            ArrowPreference(
-                                                title = "查看源码",
-                                                endActions = { EndValue("GitHub") },
-                                                onClick = { onOpenUrl("https://github.com/AshCrest704/Sora") },
-                                            )
-                                            ArrowPreference(
-                                                title = "问题反馈",
-                                                endActions = { EndValue("Issues") },
-                                                onClick = { onOpenUrl("https://github.com/AshCrest704/Sora/issues") },
-                                            )
+                                            GlassCard(
+                                                modifier = Modifier.padding(horizontal = 12.dp),
+                                            ) {
+                                                ArrowPreference(
+                                                    title = "查看源码",
+                                                    endActions = { EndValue("GitHub") },
+                                                    onClick = { onOpenUrl("https://github.com/AshCrest704/Sora") },
+                                                )
+                                                ArrowPreference(
+                                                    title = "问题反馈",
+                                                    endActions = { EndValue("Issues") },
+                                                    onClick = { onOpenUrl("https://github.com/AshCrest704/Sora/issues") },
+                                                )
+                                            }
+                                            GlassCard(
+                                                modifier = Modifier
+                                                    .padding(horizontal = 12.dp)
+                                                    .padding(top = 12.dp),
+                                            ) {
+                                                ArrowPreference(
+                                                    title = "许可证",
+                                                    endActions = { EndValue("Apache-2.0") },
+                                                    onClick = {
+                                                        uriHandler.openUri("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                                                    },
+                                                )
+                                                ArrowPreference(
+                                                    title = "第三方许可",
+                                                    onClick = { showLicenses = true },
+                                                )
+                                            }
+                                            GlassCard(
+                                                modifier = Modifier
+                                                    .padding(horizontal = 12.dp)
+                                                    .padding(top = 12.dp),
+                                            ) {
+                                                BasicComponent(
+                                                    title = "版本",
+                                                    summary = "v" + VersionInfo.versionName +
+                                                        " (" + VersionInfo.versionCode + ")",
+                                                )
+                                                BasicComponent(
+                                                    title = "包名",
+                                                    summary = "com.ashcrest.sora",
+                                                )
+                                                BasicComponent(
+                                                    title = "系统 WebView",
+                                                    summary = webViewSummary(context),
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(12.dp))
                                         }
-                                        GlassCard(
-                                            modifier = Modifier
-                                                .padding(horizontal = 12.dp)
-                                                .padding(top = 12.dp),
-                                        ) {
-                                            ArrowPreference(
-                                                title = "许可证",
-                                                endActions = { EndValue("Apache-2.0") },
-                                                onClick = {
-                                                    uriHandler.openUri("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                                                },
-                                            )
-                                            ArrowPreference(
-                                                title = "第三方许可",
-                                                onClick = { showLicenses = true },
-                                            )
-                                        }
-                                        GlassCard(
-                                            modifier = Modifier
-                                                .padding(horizontal = 12.dp)
-                                                .padding(top = 12.dp),
-                                        ) {
-                                            BasicComponent(
-                                                title = "版本",
-                                                summary = "v" + VersionInfo.versionName +
-                                                    " (" + VersionInfo.versionCode + ")",
-                                            )
-                                            BasicComponent(
-                                                title = "包名",
-                                                summary = "com.ashcrest.sora",
-                                            )
-                                            BasicComponent(
-                                                title = "系统 WebView",
-                                                summary = webViewSummary(context),
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(12.dp))
                                     }
                                 }
                             }
+                            VerticalScrollBar(
+                                adapter = rememberScrollBarAdapter(lazyListState),
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxSize(),
+                                trackPadding = listPadding,
+                                topAppBarScrollBehavior = topAppBarScrollBehavior,
+                            )
                         }
-                        VerticalScrollBar(
-                            adapter = rememberScrollBarAdapter(lazyListState),
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxSize(),
-                            trackPadding = listPadding,
-                            topAppBarScrollBehavior = topAppBarScrollBehavior,
-                        )
+                    },
+                ) { measurables, constraints ->
+                    val relaxed = constraints.copy(minWidth = 0, minHeight = 0)
+                    val logoPlaceable = measurables[0].measure(relaxed)
+                    if (logoHeightPx.intValue != logoPlaceable.height) {
+                        logoHeightPx.intValue = logoPlaceable.height
                     }
-                },
-            ) { measurables, constraints ->
-                val relaxed = constraints.copy(minWidth = 0, minHeight = 0)
-                val logoPlaceable = measurables[0].measure(relaxed)
-                if (logoHeightPx.intValue != logoPlaceable.height) {
-                    logoHeightPx.intValue = logoPlaceable.height
-                }
-                val listPlaceable = measurables[1].measure(relaxed)
-                val width = constraints.constrainWidth(maxOf(logoPlaceable.width, listPlaceable.width))
-                val height = constraints.constrainHeight(maxOf(logoPlaceable.height, listPlaceable.height))
-                layout(width, height) {
-                    logoPlaceable.placeRelative(0, 0)
-                    listPlaceable.placeRelative(0, 0)
+                    val listPlaceable = measurables[1].measure(relaxed)
+                    val width = constraints.constrainWidth(maxOf(logoPlaceable.width, listPlaceable.width))
+                    val height = constraints.constrainHeight(maxOf(logoPlaceable.height, listPlaceable.height))
+                    layout(width, height) {
+                        logoPlaceable.placeRelative(0, 0)
+                        listPlaceable.placeRelative(0, 0)
+                    }
                 }
             }
         }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -25,6 +26,8 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun SoraPageScaffold(
@@ -42,6 +45,9 @@ fun SoraPageScaffold(
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
     val layoutDirection = LocalLayoutDirection.current
+    val onOffsetChanged: (Float) -> Unit = remember(scrollBehavior) {
+        { scrollBehavior.state.overscrollOffset = it }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -68,7 +74,10 @@ fun SoraPageScaffold(
                     .fillMaxSize()
                     .then(if (blurEnabled) Modifier.layerBackdrop(backdrop) else Modifier)
                     .background(surface)
+                    .scrollEndHaptic()
+                    .overScrollVertical(onOffsetChanged = onOffsetChanged)
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
+                overscrollEffect = null,
                 contentPadding = PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection) + 12.dp,
                     top = innerPadding.calculateTopPadding(),
