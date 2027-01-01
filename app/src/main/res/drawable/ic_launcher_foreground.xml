@@ -3,58 +3,51 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
 
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:rotation="-18">
-        <path
-            android:fillType="evenOdd"
-            android:pathData="M23,54a31,24 0 1,0 62,0a31,24 0 1,0 -62,0z M28.4,54a25.6,19 0 1,1 51.2,0a25.6,19 0 1,1 -51.2,0z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:type="linear"
-                    android:startX="25"
-                    android:startY="45"
-                    android:endX="83"
-                    android:endY="70">
-                    <item android:offset="0" android:color="#FFB3D4FD" />
-                    <item android:offset="0.48" android:color="#FFEEF4FD" />
-                    <item android:offset="1" android:color="#FFB3D4FD" />
-                </gradient>
-            </aapt:attr>
-        </path>
-    </group>
-
-    <path android:pathData="M54,30a24,24 0 1,0 0,48a24,24 0 1,0 0,-48z">
+    <!-- 球体：thick.svg paint0 (translate 322,257 / scale 711.843) -->
+    <path android:pathData="M511.5,191a320.5,320.5 0 1,0 0,641a320.5,320.5 0 1,0 0,-641z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="radial"
-                android:centerX="38"
-                android:centerY="34"
-                android:gradientRadius="46">
-                <item android:offset="0" android:color="#FF2E8BFD" />
-                <item android:offset="0.79" android:color="#FF0F6EFC" />
+                android:centerX="322"
+                android:centerY="257"
+                android:gradientRadius="711.843">
+                <item android:offset="0" android:color="#FF0F6EFC" />
+                <item android:offset="0.795355" android:color="#FF0F6EFC" />
                 <item android:offset="1" android:color="#FF6DC1FC" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <group>
-        <clip-path android:pathData="M54,30a24,24 0 1,0 0,48a24,24 0 1,0 0,-48z" />
-        <path android:pathData="M26,26h56v56h-56z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:type="radial"
-                    android:centerX="37"
-                    android:centerY="32"
-                    android:gradientRadius="30">
-                    <item android:offset="0" android:color="#B363DBFD" />
-                    <item android:offset="1" android:color="#0063DBFD" />
-                </gradient>
-            </aapt:attr>
-        </path>
-    </group>
+    <!-- 球面高光：thick.svg paint1 (center 342.5,243) -->
+    <path android:pathData="M511.5,191a320.5,320.5 0 1,0 0,641a320.5,320.5 0 1,0 0,-641z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="342.5"
+                android:centerY="243"
+                android:gradientRadius="542.709">
+                <item android:offset="0" android:color="#FF63DBFD" />
+                <item android:offset="1" android:color="#0063DBFD" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 轨道环：thick.svg 的 rotateX/rotateY/rotateZ 在正交投影下的精确结果 -->
+    <path android:fillType="evenOdd" android:pathData="M478.6733,382.9856C717.1954,278.6003 932.6025,259.5677 959.7972,340.4756C986.9919,421.3835 815.6762,571.5939 577.1541,675.9792C338.6329,780.3641 123.2269,799.3962 96.032,718.4884C68.8373,637.5805 240.1522,487.3706 478.6733,382.9856ZM491.2272,420.3352C301.8856,503.1975 162.9319,613.6255 180.8663,666.9827C198.801,720.3399 366.8318,696.421 556.1734,613.5588C745.5159,530.6961 884.4688,420.2685 866.5353,366.9109C848.6009,313.5536 680.5697,337.4726 491.2272,420.3352Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="91.7402"
+                android:startY="705.7197"
+                android:endX="577.155"
+                android:endY="675.9788">
+                <item android:offset="0" android:color="#FFB3D4FD" />
+                <item android:offset="0.483249" android:color="#FFEEF4FD" />
+                <item android:offset="1" android:color="#FFB3D4FD" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
