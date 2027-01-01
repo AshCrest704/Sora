@@ -206,6 +206,18 @@ val exportReleaseApk = tasks.register<Copy>("exportReleaseApk") {
     }
     into(apkOutputDir)
     rename { "Sora-${soraVersionName}(${soraVersionCode})-release.apk" }
+
+    // 新版本导出后删除本目录中的旧版本 APK，避免本地堆积多个 APK。
+    doFirst {
+        val outputDir = file(apkOutputDir)
+        val targetName = "Sora-$soraVersionName($soraVersionCode)-release.apk"
+        outputDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("Sora-") && it.name.endsWith(".apk") && it.name != targetName }
+            ?.forEach { stale ->
+                logger.lifecycle("删除旧版本 APK: ${stale.name}")
+                stale.delete()
+            }
+    }
 }
 
 if (!skipApkExport) {

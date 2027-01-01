@@ -33,6 +33,7 @@ VERSION_CODE=1
 D:\Android\Apk\Sora Apk\Sora-<versionName>(<versionCode>)-release.apk
 ```
 
+导出时会自动删除该目录下旧版本的 `Sora-*.apk`，本地始终只保留最新一份。
 
 只打包 `arm64-v8a` ABI（通过 `ndk.abiFilters` 限制），APK 不再包含 armeabi-v7a / x86 / x86_64 原生库。
 
