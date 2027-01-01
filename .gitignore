@@ -17,3 +17,4 @@ signing.properties
 *.apk
 *.aab
 out/
+build-release.log

@@ -18,7 +18,6 @@ import com.ashcrest.sora.scripts.ScriptsScreen
 import com.ashcrest.sora.scripts.UserScript
 import com.ashcrest.sora.util.UrlResolver
 import com.ashcrest.sora.util.VersionInfo
-import com.ashcrest.sora.util.WebViewProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -40,14 +39,13 @@ private enum class SettingsDialog {
     SearchEngine,
     Region,
     Privacy,
-    About,
-    License,
 }
 
 @Composable
 fun SettingsScreen(
     state: HomeUiState,
     bottomPadding: Dp,
+    onOpenUrl: (String) -> Unit,
     onClearWebsiteData: () -> Unit,
     onSetSearchEngine: (String) -> Unit,
     onSetWallpaperEnabled: (Boolean) -> Unit,
@@ -70,6 +68,16 @@ fun SettingsScreen(
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     val settings = state.settings
     val context = androidx.compose.ui.platform.LocalContext.current
+
+    if (subPage == "about") {
+        AboutScreen(
+            blurEnabled = settings.blurEnabled,
+            bottomPadding = bottomPadding,
+            onBack = { subPage = "main" },
+            onOpenUrl = onOpenUrl,
+        )
+        return
+    }
 
     if (subPage == "scripts") {
         ScriptsScreen(
@@ -131,28 +139,6 @@ fun SettingsScreen(
                     "SSL 证书错误一律拦截，不提供忽略选项。",
                     "file://、content://、intent:// 等危险协议会被直接阻止；mailto、tel、sms 需要你确认。",
                     "下载走系统下载器，文件保存在 Download/Sora 目录。",
-                ),
-                onDismiss = { dialog = null },
-            )
-            InfoDialog(
-                show = dialog == SettingsDialog.About,
-                backdrop = backdrop,
-                title = "关于 Sora",
-                paragraphs = listOf(
-                    "Sora ${VersionInfo.versionName} (${VersionInfo.versionCode})",
-                    "包名：com.ashcrest.sora",
-                    webViewDescription(context),
-                ),
-                onDismiss = { dialog = null },
-            )
-            InfoDialog(
-                show = dialog == SettingsDialog.License,
-                backdrop = backdrop,
-                title = "开源许可",
-                paragraphs = listOf(
-                    "Sora 使用 Kotlin、Jetpack Compose、Compose Miuix、AndroidX、Room、OkHttp 与 Coil。",
-                    "各组件的许可文本以各自上游发布为准：Apache License 2.0 或 MIT。",
-                    "系统 WebView 由设备厂商提供，不包含在 Sora 的安装包中。",
                 ),
                 onDismiss = { dialog = null },
             )
@@ -256,23 +242,9 @@ fun SettingsScreen(
             ArrowPreference(
                 title = "关于 Sora",
                 summary = "版本 ${VersionInfo.versionName} (${VersionInfo.versionCode})",
-                onClick = { dialog = SettingsDialog.About },
-            )
-            ArrowPreference(
-                title = "开源许可",
-                summary = "使用的开源组件与许可协议",
-                onClick = { dialog = SettingsDialog.License },
+                onClick = { subPage = "about" },
             )
         }
-    }
-}
-
-private fun webViewDescription(context: android.content.Context): String {
-    val info = WebViewProvider.query(context)
-    return if (info.available) {
-        "系统 WebView：${info.packageName} ${info.versionName ?: ""}"
-    } else {
-        "系统 WebView 不可用：${info.error ?: "未知原因"}"
     }
 }
 

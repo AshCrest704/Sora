@@ -160,6 +160,7 @@ fun SoraApp(
                             SoraDestination.Settings -> SettingsScreen(
                                 state = state,
                                 bottomPadding = pageBottomPadding,
+                                onOpenUrl = onOpenUrl,
                                 onClearWebsiteData = onClearWebsiteData,
                                 onSetSearchEngine = viewModel::setSearchEngine,
                                 onSetWallpaperEnabled = viewModel::setWallpaperEnabled,
