@@ -1,0 +1,98 @@
+package com.ashcrest.sora.data.preferences
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.soraDataStore: DataStore<Preferences> by preferencesDataStore(name = "sora_settings")
+
+data class SoraSettings(
+    val searchEngineId: String = "bing",
+    val bingWallpaperEnabled: Boolean = false,
+    val wallpaperRegion: String = "zh-CN",
+    val autoRunUserScripts: Boolean = true,
+    val restoreTabsOnLaunch: Boolean = true,
+    val blurEnabled: Boolean = true,
+    val smoothCorners: Boolean = true,
+    val javaScriptEnabled: Boolean = true,
+    val cookieAcceptEnabled: Boolean = true,
+    val thirdPartyCookiesEnabled: Boolean = false,
+    val historyEnabled: Boolean = true,
+    val defaultStartPage: String = "home",
+)
+
+class SoraPreferences(private val context: Context) {
+
+    private object Keys {
+        val searchEngine = stringPreferencesKey("search_engine")
+        val bingWallpaper = booleanPreferencesKey("bing_wallpaper_enabled")
+        val wallpaperRegion = stringPreferencesKey("wallpaper_region")
+        val autoRunScripts = booleanPreferencesKey("auto_run_scripts")
+        val restoreTabs = booleanPreferencesKey("restore_tabs")
+        val blurEnabled = booleanPreferencesKey("blur_enabled")
+        val smoothCorners = booleanPreferencesKey("smooth_corners")
+        val javaScriptEnabled = booleanPreferencesKey("javascript_enabled")
+        val cookieAcceptEnabled = booleanPreferencesKey("cookie_accept_enabled")
+        val thirdPartyCookiesEnabled = booleanPreferencesKey("third_party_cookies_enabled")
+        val historyEnabled = booleanPreferencesKey("history_enabled")
+        val defaultStartPage = stringPreferencesKey("default_start_page")
+    }
+
+    val settings: Flow<SoraSettings> = context.soraDataStore.data.map { prefs ->
+        SoraSettings(
+            searchEngineId = prefs[Keys.searchEngine] ?: "bing",
+            bingWallpaperEnabled = prefs[Keys.bingWallpaper] ?: false,
+            wallpaperRegion = prefs[Keys.wallpaperRegion] ?: "zh-CN",
+            autoRunUserScripts = prefs[Keys.autoRunScripts] ?: true,
+            restoreTabsOnLaunch = prefs[Keys.restoreTabs] ?: true,
+            blurEnabled = prefs[Keys.blurEnabled] ?: true,
+            smoothCorners = prefs[Keys.smoothCorners] ?: true,
+            javaScriptEnabled = prefs[Keys.javaScriptEnabled] ?: true,
+            cookieAcceptEnabled = prefs[Keys.cookieAcceptEnabled] ?: true,
+            thirdPartyCookiesEnabled = prefs[Keys.thirdPartyCookiesEnabled] ?: false,
+            historyEnabled = prefs[Keys.historyEnabled] ?: true,
+            defaultStartPage = prefs[Keys.defaultStartPage] ?: "home",
+        )
+    }
+
+    suspend fun setSearchEngine(id: String) = context.soraDataStore.edit { it[Keys.searchEngine] = id }
+
+    suspend fun setBingWallpaperEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.bingWallpaper] = enabled }
+
+    suspend fun setWallpaperRegion(region: String) =
+        context.soraDataStore.edit { it[Keys.wallpaperRegion] = region }
+
+    suspend fun setAutoRunScripts(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.autoRunScripts] = enabled }
+
+    suspend fun setRestoreTabs(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.restoreTabs] = enabled }
+
+    suspend fun setBlurEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.blurEnabled] = enabled }
+
+    suspend fun setSmoothCorners(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.smoothCorners] = enabled }
+
+    suspend fun setJavaScriptEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.javaScriptEnabled] = enabled }
+
+    suspend fun setCookieAcceptEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.cookieAcceptEnabled] = enabled }
+
+    suspend fun setThirdPartyCookiesEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.thirdPartyCookiesEnabled] = enabled }
+
+    suspend fun setHistoryEnabled(enabled: Boolean) =
+        context.soraDataStore.edit { it[Keys.historyEnabled] = enabled }
+
+    suspend fun setDefaultStartPage(page: String) =
+        context.soraDataStore.edit { it[Keys.defaultStartPage] = page }
+}

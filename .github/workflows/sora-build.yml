@@ -1,0 +1,124 @@
+name: Sora Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, Sign & Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Guard against committed signing material
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -Ei '(^|/)(keystore\.properties|.*-signing\.properties|signing\.properties)$|\.(jks|keystore|p12|pfx)$'; then
+            echo "::error::签名文件被提交进仓库，请从版本控制中移除。"
+            exit 1
+          fi
+
+      - name: Decode release signing material
+        env:
+          SORA_KEYSTORE_BASE64: ${{ secrets.SORA_KEYSTORE_BASE64 }}
+          SORA_STORE_PASSWORD: ${{ secrets.SORA_STORE_PASSWORD }}
+          SORA_KEY_ALIAS: ${{ secrets.SORA_KEY_ALIAS }}
+          SORA_KEY_PASSWORD: ${{ secrets.SORA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SORA_KEYSTORE_BASE64 SORA_STORE_PASSWORD SORA_KEY_ALIAS SORA_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::缺少 GitHub Actions Secret: $name"
+              exit 1
+            fi
+          done
+          SIGN_DIR="$RUNNER_TEMP/sora-signing"
+          mkdir -p "$SIGN_DIR"
+          printf '%s' "$SORA_KEYSTORE_BASE64" | base64 -d > "$SIGN_DIR/Sora.jks"
+          {
+            printf 'storeFile=%s\n' "$SIGN_DIR/Sora.jks"
+            printf 'storePassword=%s\n' "$SORA_STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$SORA_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$SORA_KEY_PASSWORD"
+          } > "$SIGN_DIR/keystore.properties"
+          chmod 600 "$SIGN_DIR/Sora.jks" "$SIGN_DIR/keystore.properties"
+          echo "SORA_SIGNING_FILE=$SIGN_DIR/keystore.properties" >> "$GITHUB_ENV"
+
+      - name: Point Gradle wrapper at official distribution
+        run: |
+          sed -i 's|mirrors\.cloud\.tencent\.com/gradle/|services.gradle.org/distributions/|' \
+            gradle/wrapper/gradle-wrapper.properties
+          chmod +x gradlew
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-37.2" \
+            "build-tools;37.0.0"
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest -PsoraSkipApkExport=true --console=plain --stacktrace
+
+      - name: Build Release and Debug APKs
+        run: ./gradlew assembleRelease assembleDebug -PsoraSkipApkExport=true --console=plain --stacktrace
+
+      - name: Prepare and verify APK artifacts
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^VERSION_NAME=//p' version.properties | tr -d '\r')
+          CODE=$(sed -n 's/^VERSION_CODE=//p' version.properties | tr -d '\r')
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*-release.apk "dist/Sora-${VERSION}(${CODE})-release.apk"
+          cp app/build/outputs/apk/debug/*-debug.apk "dist/Sora-${VERSION}(${CODE})-debug.apk"
+
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt2 | head -1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | head -1)
+          for f in dist/*.apk; do
+            echo "=== $f ==="
+            BADGE=$("$AAPT" dump badging "$f" | head -1)
+            echo "$BADGE"
+            echo "$BADGE" | grep -q "versionCode='${CODE}'"
+            echo "$BADGE" | grep -q "versionName='${VERSION}'"
+            "$APKSIGNER" verify --print-certs "$f"
+          done
+          ls -lh dist
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Sora-${{ github.run_number }}-${{ github.sha }}-release
+          path: dist/*-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Sora-${{ github.run_number }}-${{ github.sha }}-debug
+          path: dist/*-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Clean signing material
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/sora-signing"
