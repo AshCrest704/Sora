@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ashcrest.sora.R
+import com.ashcrest.sora.app.SoraBackButton
 import com.ashcrest.sora.app.effect.BgEffectBackground
 import com.ashcrest.sora.util.VersionInfo
 import com.ashcrest.sora.util.WebViewProvider
@@ -54,7 +55,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -85,6 +85,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 @Composable
 fun AboutScreen(
     blurEnabled: Boolean,
+    active: Boolean = true,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onBack: () -> Unit,
     onOpenUrl: (String) -> Unit,
@@ -129,6 +130,9 @@ fun AboutScreen(
             }
         }
     }
+    val contentScrolled by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
     val showTitle = scrollProgress >= 0.45f
     val titleAlpha by animateFloatAsState(
         targetValue = if (showTitle) 1f else 0f,
@@ -141,12 +145,13 @@ fun AboutScreen(
         topBar = {
             GlassTopAppBar(
                 title = "关于",
+                isContentScrolled = contentScrolled,
                 backdrop = samplingBackdrop,
                 scrollBehavior = topAppBarScrollBehavior,
                 expandable = false,
                 titleAlpha = { titleAlpha },
                 navigationIcon = {
-                    TextButton(text = "返回", onClick = onBack)
+                    SoraBackButton(onBack = onBack)
                 },
             )
         },
@@ -172,7 +177,7 @@ fun AboutScreen(
                 .background(surface)
         ) {
             BgEffectBackground(
-                dynamicBackground = shaderSupported,
+                dynamicBackground = shaderSupported && active,
                 isOs3Effect = true,
                 isFullSize = true,
                 modifier = Modifier.fillMaxSize(),

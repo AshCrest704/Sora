@@ -6,25 +6,39 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -48,6 +62,9 @@ fun SoraPageScaffold(
     val onOffsetChanged: (Float) -> Unit = remember(scrollBehavior) {
         { scrollBehavior.state.overscrollOffset = it }
     }
+    val contentScrolled by remember(listState) {
+        computedStateOf { listState.canScrollBackward }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -55,12 +72,13 @@ fun SoraPageScaffold(
         topBar = {
             GlassTopAppBar(
                 title = title,
+                isContentScrolled = contentScrolled,
                 backdrop = samplingBackdrop,
                 scrollBehavior = scrollBehavior,
                 expandable = false,
                 navigationIcon = {
                     if (onBack != null) {
-                        TextButton(text = "返回", onClick = onBack)
+                        SoraBackButton(onBack = onBack)
                     }
                 },
                 actions = actions,
@@ -88,5 +106,62 @@ fun SoraPageScaffold(
             )
             dialogs(samplingBackdrop)
         }
+    }
+}
+
+@Composable
+fun SoraGroupTitle(text: String) {
+    SmallTitle(
+        text = text,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+fun SoraEmptyHint(text: String) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 32.dp),
+    )
+}
+
+@Composable
+fun SoraBackButton(
+    label: String = "返回",
+    onBack: () -> Unit,
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    GlassIconButton(onClick = onBack) {
+        Symbol(
+            symbol = MiuixIcons.Symbol.ChevronBackward,
+            contentDescription = label,
+            modifier = Modifier
+                .size(28.dp)
+                .graphicsLayer {
+                    scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                },
+            tint = MiuixTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+fun SoraActionButton(
+    symbol: VariableSymbol,
+    label: String,
+    onClick: () -> Unit,
+) {
+    GlassIconButton(onClick = onClick) {
+        Symbol(
+            symbol = symbol,
+            contentDescription = label,
+            modifier = Modifier.size(28.dp),
+            tint = MiuixTheme.colorScheme.onSurface,
+        )
     }
 }

@@ -36,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +69,7 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -285,7 +285,7 @@ private fun BookmarkSection(
                     .then(
                         if (overWallpaper) {
                             Modifier
-                                .clip(RoundedCornerShape(24.dp))
+                                .squircleClip(24.dp)
                                 .background(Color.Black.copy(alpha = 0.28f))
                                 .padding(horizontal = 4.dp, vertical = 8.dp)
                         } else {
@@ -350,7 +350,7 @@ private fun BookmarkTile(
     var iconFailed by remember(bookmark.id, bookmark.customIconUri, bookmark.faviconUri) { mutableStateOf(false) }
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .squircleClip(16.dp)
             .background(tileColor)
             .clickable(enabled = !editing, onClick = onClick)
             .padding(6.dp),
@@ -417,7 +417,7 @@ private fun BookmarkImage(
         onError = { onFailed() },
         modifier = Modifier
             .size(32.dp)
-            .clip(RoundedCornerShape(8.dp)),
+            .squircleClip(8.dp),
     )
 }
 
@@ -426,7 +426,7 @@ private fun MonogramIcon(text: String, tint: Color) {
     Box(
         modifier = Modifier
             .size(36.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .squircleClip(11.dp)
             .background(
                 if (tint == Color.White) Color.Black.copy(alpha = 0.32f)
                 else MiuixTheme.colorScheme.secondaryContainer,

@@ -55,8 +55,9 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ArrowLeft
+import top.yukonga.miuix.kmp.icon.symbol.ArrowRight
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -121,7 +122,9 @@ fun BrowserScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MiuixTheme.colorScheme.surface)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -131,8 +134,8 @@ fun BrowserScreen(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             BrowserIconButton("返回", MiuixIcons.Symbol.ChevronBackward.toImageVector(), onBack)
-            BrowserIconButton("后退", MiuixIcons.Symbol.ChevronForward.toImageVector(), { controller.goBack() })
-            BrowserIconButton("前进", MiuixIcons.Symbol.ChevronForward.toImageVector(), { controller.goForward() })
+            BrowserIconButton("后退", MiuixIcons.Symbol.ArrowLeft.toImageVector(), { controller.goBack() })
+            BrowserIconButton("前进", MiuixIcons.Symbol.ArrowRight.toImageVector(), { controller.goForward() })
             TextField(
                 value = address,
                 onValueChange = { address = it },

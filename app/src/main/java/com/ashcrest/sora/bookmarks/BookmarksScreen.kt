@@ -11,11 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ashcrest.sora.app.SoraEmptyHint
+import com.ashcrest.sora.app.SoraActionButton
 import com.ashcrest.sora.app.SoraPageScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
 
 @Composable
 fun BookmarksScreen(
@@ -36,7 +39,11 @@ fun BookmarksScreen(
         blurEnabled = blurEnabled,
         bottomPadding = bottomPadding,
         actions = {
-            TextButton(text = "添加", onClick = { showAdd = true })
+            SoraActionButton(
+                symbol = MiuixIcons.Symbol.Add,
+                label = "添加书签",
+                onClick = { showAdd = true },
+            )
         },
         dialogs = { backdrop ->
             BookmarkEditorDialog(
@@ -66,32 +73,24 @@ fun BookmarksScreen(
         },
     ) {
         if (bookmarks.isEmpty()) {
-            item(key = "empty") { EmptyHint("还没有书签，点右上角“添加”新建。") }
+            item(key = "empty") { SoraEmptyHint("还没有书签，点右上角“添加”新建。") }
         } else {
             items(bookmarks, key = { it.id }) { bookmark ->
-                BasicComponent(
-                    title = bookmark.title,
-                    summary = bookmark.url,
-                    onClick = { onOpenUrl(bookmark.url) },
-                    onClickLabel = bookmark.title,
-                    endActions = {
-                        Row {
-                            TextButton(text = "编辑", onClick = { editing = bookmark })
-                            TextButton(text = "删除", onClick = { onDelete(bookmark) })
-                        }
-                    },
-                )
+                GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                    BasicComponent(
+                        title = bookmark.title,
+                        summary = bookmark.url,
+                        onClick = { onOpenUrl(bookmark.url) },
+                        onClickLabel = bookmark.title,
+                        endActions = {
+                            Row {
+                                TextButton(text = "编辑", onClick = { editing = bookmark })
+                                TextButton(text = "删除", onClick = { onDelete(bookmark) })
+                            }
+                        },
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-internal fun EmptyHint(text: String) {
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 24.dp),
-    )
 }

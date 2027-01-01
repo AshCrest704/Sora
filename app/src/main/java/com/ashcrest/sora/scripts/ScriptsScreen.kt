@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,15 +18,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ashcrest.sora.app.SoraEmptyHint
+import com.ashcrest.sora.app.SoraActionButton
+import com.ashcrest.sora.app.SoraGroupTitle
 import com.ashcrest.sora.app.SoraPageScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -58,7 +65,11 @@ fun ScriptsScreen(
         bottomPadding = bottomPadding,
         onBack = onBack,
         actions = {
-            TextButton(text = "导入", onClick = { importer.launch(arrayOf("*/*")) })
+            SoraActionButton(
+                symbol = MiuixIcons.Symbol.Import,
+                label = "导入脚本",
+                onClick = { importer.launch(arrayOf("*/*")) },
+            )
         },
         dialogs = { backdrop: Backdrop? ->
             val target = selected
@@ -105,51 +116,51 @@ fun ScriptsScreen(
             }
         },
     ) {
-        item(key = "summary") {
-            BasicComponent(
-                title = "脚本总开关",
-                summary = if (autoRun) "已允许脚本在匹配页面自动运行" else "全局关闭，仅保留脚本内容",
-                onClick = {},
-                endActions = {
-                    Text(
-                        text = if (autoRun) "已开启" else "已关闭",
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
-                },
-            )
-        }
-        item(key = "compat") {
-            BasicComponent(
-                title = "兼容性说明",
-                summary = "查看已支持与未支持的 GM API",
-                onClick = { compatibilityVisible = true },
-            )
-        }
-        if (scripts.isEmpty()) {
-            item(key = "empty") {
-                Text(
-                    text = "还没有用户脚本，点右上角“导入”选择 .user.js 文件。",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+        item(key = "settingsTitle") { SoraGroupTitle("脚本设置") }
+        item(key = "settings") {
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                BasicComponent(
+                    title = "脚本总开关",
+                    summary = if (autoRun) "已允许脚本在匹配页面自动运行" else "全局关闭，仅保留脚本内容",
+                    onClick = {},
+                    endActions = {
+                        Text(
+                            text = if (autoRun) "已开启" else "已关闭",
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        )
+                    },
+                )
+                BasicComponent(
+                    title = "兼容性说明",
+                    summary = "查看已支持与未支持的 GM API",
+                    onClick = { compatibilityVisible = true },
                 )
             }
         }
+        item(key = "scriptsTitle") { SoraGroupTitle("已安装脚本") }
+        if (scripts.isEmpty()) {
+            item(key = "empty") {
+                SoraEmptyHint("还没有用户脚本，点右上角“导入”选择 .user.js 文件。")
+            }
+        }
         items(scripts, key = { it.id }) { script ->
-            BasicComponent(
-                title = script.name,
-                summary = scriptSummary(script),
-                onClick = { selected = script },
-                onClickLabel = script.name,
-                endActions = {
-                    Row {
-                        TextButton(
-                            text = if (script.enabled) "停用" else "启用",
-                            onClick = { onSetEnabled(script, !script.enabled) },
-                        )
-                    }
-                },
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                BasicComponent(
+                    title = script.name,
+                    summary = scriptSummary(script),
+                    onClick = { selected = script },
+                    onClickLabel = script.name,
+                    endActions = {
+                        Row {
+                            TextButton(
+                                text = if (script.enabled) "停用" else "启用",
+                                onClick = { onSetEnabled(script, !script.enabled) },
+                            )
+                        }
+                    },
+                )
+            }
         }
     }
 }

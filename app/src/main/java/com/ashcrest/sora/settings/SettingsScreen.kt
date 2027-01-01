@@ -1,8 +1,13 @@
 package com.ashcrest.sora.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ashcrest.sora.app.HomeUiState
+import com.ashcrest.sora.app.SoraGroupTitle
 import com.ashcrest.sora.app.SoraPageScaffold
 import com.ashcrest.sora.scripts.ScriptsScreen
 import com.ashcrest.sora.scripts.UserScript
@@ -20,10 +26,13 @@ import com.ashcrest.sora.util.UrlResolver
 import com.ashcrest.sora.util.VersionInfo
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -44,6 +53,7 @@ private enum class SettingsDialog {
 @Composable
 fun SettingsScreen(
     state: HomeUiState,
+    active: Boolean = true,
     bottomPadding: Dp,
     onOpenUrl: (String) -> Unit,
     onClearWebsiteData: () -> Unit,
@@ -67,11 +77,17 @@ fun SettingsScreen(
     var subPage by rememberSaveable { mutableStateOf("main") }
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
     val settings = state.settings
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val shaderSupported = remember { isRuntimeShaderSupported() }
+    val blurEnabled = settings.blurEnabled && shaderSupported
+
+    BackHandler(enabled = active && subPage != "main") {
+        subPage = "main"
+    }
 
     if (subPage == "about") {
         AboutScreen(
-            blurEnabled = settings.blurEnabled,
+            blurEnabled = blurEnabled,
+            active = active,
             bottomPadding = bottomPadding,
             onBack = { subPage = "main" },
             onOpenUrl = onOpenUrl,
@@ -83,7 +99,7 @@ fun SettingsScreen(
         ScriptsScreen(
             scripts = state.scripts,
             autoRun = settings.autoRunUserScripts,
-            blurEnabled = settings.blurEnabled,
+            blurEnabled = blurEnabled,
             bottomPadding = bottomPadding,
             onBack = { subPage = "main" },
             onImport = onImportScript,
@@ -102,13 +118,14 @@ fun SettingsScreen(
 
     SoraPageScaffold(
         title = "设置",
-        blurEnabled = settings.blurEnabled,
+        blurEnabled = blurEnabled,
         bottomPadding = bottomPadding,
         dialogs = { backdrop: Backdrop? ->
             ChoiceDialog(
                 show = dialog == SettingsDialog.SearchEngine,
                 backdrop = backdrop,
                 title = "默认搜索引擎",
+                summary = "选择搜索框使用的搜索引擎",
                 options = UrlResolver.SearchEngine.entries.map { it.label },
                 selectedIndex = UrlResolver.SearchEngine.entries.indexOf(engine),
                 onDismiss = { dialog = null },
@@ -121,6 +138,7 @@ fun SettingsScreen(
                 show = dialog == SettingsDialog.Region,
                 backdrop = backdrop,
                 title = "壁纸地区",
+                summary = "选择 Bing 每日壁纸使用的地区",
                 options = REGIONS.map { it.second },
                 selectedIndex = REGIONS.indexOfFirst { it.first == settings.wallpaperRegion },
                 onDismiss = { dialog = null },
@@ -133,6 +151,7 @@ fun SettingsScreen(
                 show = dialog == SettingsDialog.Privacy,
                 backdrop = backdrop,
                 title = "隐私与权限",
+                summary = "Sora 的权限边界与数据处理方式",
                 paragraphs = listOf(
                     "Sora 使用系统 WebView 做网页渲染，不内置 Chromium，也不收集网页内容。",
                     "摄像头、麦克风与文件选择只有在网页主动请求且你确认时才会授权。",
@@ -144,106 +163,124 @@ fun SettingsScreen(
             )
         },
     ) {
+        item(key = "searchTitle") { SoraGroupTitle("搜索") }
         item(key = "search") {
-            ArrowPreference(
-                title = "默认搜索引擎",
-                summary = engine.label,
-                onClick = { dialog = SettingsDialog.SearchEngine },
-            )
-            SwitchPreference(
-                title = "记录浏览历史",
-                summary = "隐私模式的标签页不会写入历史",
-                checked = settings.historyEnabled,
-                onCheckedChange = onSetHistoryEnabled,
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                ArrowPreference(
+                    title = "默认搜索引擎",
+                    summary = engine.label,
+                    onClick = { dialog = SettingsDialog.SearchEngine },
+                )
+                SwitchPreference(
+                    title = "记录浏览历史",
+                    summary = "隐私模式的标签页不会写入历史",
+                    checked = settings.historyEnabled,
+                    onCheckedChange = onSetHistoryEnabled,
+                )
+            }
         }
+        item(key = "homeTitle") { SoraGroupTitle("首页") }
         item(key = "home") {
-            SwitchPreference(
-                title = "Bing 每日壁纸",
-                summary = "首页使用每日图片作为背景",
-                checked = settings.bingWallpaperEnabled,
-                onCheckedChange = onSetWallpaperEnabled,
-            )
-            ArrowPreference(
-                title = "壁纸地区",
-                summary = regionLabel,
-                onClick = { dialog = SettingsDialog.Region },
-            )
-            SwitchPreference(
-                title = "界面模糊效果",
-                summary = "玻璃顶栏与首页渐进式模糊",
-                checked = settings.blurEnabled,
-                onCheckedChange = onSetBlurEnabled,
-            )
-            SwitchPreference(
-                title = "平滑圆角",
-                summary = "使用 Miuix 连续圆角绘制",
-                checked = settings.smoothCorners,
-                onCheckedChange = onSetSmoothCorners,
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                SwitchPreference(
+                    title = "Bing 每日壁纸",
+                    summary = "首页使用每日图片作为背景",
+                    checked = settings.bingWallpaperEnabled,
+                    onCheckedChange = onSetWallpaperEnabled,
+                )
+                ArrowPreference(
+                    title = "壁纸地区",
+                    summary = regionLabel,
+                    onClick = { dialog = SettingsDialog.Region },
+                )
+                SwitchPreference(
+                    title = "界面模糊效果",
+                    summary = "玻璃顶栏与首页渐进式模糊",
+                    checked = settings.blurEnabled,
+                    onCheckedChange = onSetBlurEnabled,
+                )
+                SwitchPreference(
+                    title = "平滑圆角",
+                    summary = "使用 Miuix 连续圆角绘制",
+                    checked = settings.smoothCorners,
+                    onCheckedChange = onSetSmoothCorners,
+                )
+            }
         }
+        item(key = "browseTitle") { SoraGroupTitle("浏览") }
         item(key = "browse") {
-            SwitchPreference(
-                title = "恢复上次的标签页",
-                summary = "重新打开应用时恢复未关闭的页面",
-                checked = settings.restoreTabsOnLaunch,
-                onCheckedChange = onSetRestoreTabs,
-            )
-            SwitchPreference(
-                title = "启用 JavaScript",
-                summary = "关闭后多数网页将无法正常显示",
-                checked = settings.javaScriptEnabled,
-                onCheckedChange = onSetJavaScriptEnabled,
-            )
-            SwitchPreference(
-                title = "接受 Cookie",
-                summary = "关闭后登录状态无法保持",
-                checked = settings.cookieAcceptEnabled,
-                onCheckedChange = onSetCookieAcceptEnabled,
-            )
-            SwitchPreference(
-                title = "允许第三方 Cookie",
-                summary = "默认关闭，降低跨站跟踪风险",
-                checked = settings.thirdPartyCookiesEnabled,
-                onCheckedChange = onSetThirdPartyCookiesEnabled,
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                SwitchPreference(
+                    title = "恢复上次的标签页",
+                    summary = "重新打开应用时恢复未关闭的页面",
+                    checked = settings.restoreTabsOnLaunch,
+                    onCheckedChange = onSetRestoreTabs,
+                )
+                SwitchPreference(
+                    title = "启用 JavaScript",
+                    summary = "关闭后多数网页将无法正常显示",
+                    checked = settings.javaScriptEnabled,
+                    onCheckedChange = onSetJavaScriptEnabled,
+                )
+                SwitchPreference(
+                    title = "接受 Cookie",
+                    summary = "关闭后登录状态无法保持",
+                    checked = settings.cookieAcceptEnabled,
+                    onCheckedChange = onSetCookieAcceptEnabled,
+                )
+                SwitchPreference(
+                    title = "允许第三方 Cookie",
+                    summary = "默认关闭，降低跨站跟踪风险",
+                    checked = settings.thirdPartyCookiesEnabled,
+                    onCheckedChange = onSetThirdPartyCookiesEnabled,
+                )
+            }
         }
+        item(key = "dataTitle") { SoraGroupTitle("数据") }
         item(key = "data") {
-            ArrowPreference(
-                title = "清除网站数据",
-                summary = "Cookie、缓存、表单与已保存密码",
-                onClick = onClearWebsiteData,
-            )
-            ArrowPreference(
-                title = "清空历史记录",
-                summary = "删除全部本地浏览历史",
-                onClick = onClearHistory,
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                ArrowPreference(
+                    title = "清除网站数据",
+                    summary = "Cookie、缓存、表单与已保存密码",
+                    onClick = onClearWebsiteData,
+                )
+                ArrowPreference(
+                    title = "清空历史记录",
+                    summary = "删除全部本地浏览历史",
+                    onClick = onClearHistory,
+                )
+            }
         }
+        item(key = "scriptsTitle") { SoraGroupTitle("脚本") }
         item(key = "scripts") {
-            SwitchPreference(
-                title = "启用用户脚本",
-                summary = "在匹配的页面上自动运行已启用的脚本",
-                checked = settings.autoRunUserScripts,
-                onCheckedChange = onSetAutoRunScripts,
-            )
-            ArrowPreference(
-                title = "用户脚本管理",
-                summary = "共 $scriptCount 个脚本，已启用 $enabledCount 个",
-                onClick = { subPage = "scripts" },
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                SwitchPreference(
+                    title = "启用用户脚本",
+                    summary = "在匹配的页面上自动运行已启用的脚本",
+                    checked = settings.autoRunUserScripts,
+                    onCheckedChange = onSetAutoRunScripts,
+                )
+                ArrowPreference(
+                    title = "用户脚本管理",
+                    summary = "共 $scriptCount 个脚本，已启用 $enabledCount 个",
+                    onClick = { subPage = "scripts" },
+                )
+            }
         }
+        item(key = "aboutTitle") { SoraGroupTitle("关于") }
         item(key = "about") {
-            ArrowPreference(
-                title = "隐私与权限",
-                summary = "阅读 Sora 的权限边界说明",
-                onClick = { dialog = SettingsDialog.Privacy },
-            )
-            ArrowPreference(
-                title = "关于 Sora",
-                summary = "版本 ${VersionInfo.versionName} (${VersionInfo.versionCode})",
-                onClick = { subPage = "about" },
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                ArrowPreference(
+                    title = "隐私与权限",
+                    summary = "阅读 Sora 的权限边界说明",
+                    onClick = { dialog = SettingsDialog.Privacy },
+                )
+                ArrowPreference(
+                    title = "关于 Sora",
+                    summary = "版本 ${VersionInfo.versionName} (${VersionInfo.versionCode})",
+                    onClick = { subPage = "about" },
+                )
+            }
         }
     }
 }
@@ -253,6 +290,7 @@ private fun ChoiceDialog(
     show: Boolean,
     backdrop: Backdrop?,
     title: String,
+    summary: String,
     options: List<String>,
     selectedIndex: Int,
     onDismiss: () -> Unit,
@@ -263,18 +301,24 @@ private fun ChoiceDialog(
         onDismissRequest = onDismiss,
         backdrop = backdrop,
         title = title,
-        summary = "请选择一项",
+        summary = summary,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             options.forEachIndexed { index, option ->
-                GlassDialogButton(
+                RadioButtonPreference(
+                    title = option,
+                    selected = index == selectedIndex,
                     onClick = { onSelect(index) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(option, style = MiuixTheme.textStyles.button)
-                }
+                )
             }
-            GlassDialogButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(6.dp))
+            GlassDialogButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text("取消", style = MiuixTheme.textStyles.button)
             }
         }
@@ -286,6 +330,7 @@ private fun InfoDialog(
     show: Boolean,
     backdrop: Backdrop?,
     title: String,
+    summary: String,
     paragraphs: List<String>,
     onDismiss: () -> Unit,
 ) {
@@ -294,7 +339,7 @@ private fun InfoDialog(
         onDismissRequest = onDismiss,
         backdrop = backdrop,
         title = title,
-        summary = "请选择一项",
+        summary = summary,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             paragraphs.forEach { text ->

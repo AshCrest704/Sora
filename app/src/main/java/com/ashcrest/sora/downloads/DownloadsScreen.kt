@@ -12,10 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ashcrest.sora.app.SoraEmptyHint
 import com.ashcrest.sora.app.SoraPageScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -35,22 +36,19 @@ fun DownloadsScreen(
     ) {
         if (downloads.isEmpty()) {
             item(key = "empty") {
-                Text(
-                    text = "还没有下载任务。下载内容保存到系统 Download/Sora 目录。",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
+                SoraEmptyHint("还没有下载任务。下载内容保存到系统 Download/Sora 目录。")
             }
         }
         items(downloads, key = { it.id }) { record ->
-            DownloadRow(
-                record = record,
-                onOpen = { onOpen(record) },
-                onShare = { onShare(record) },
-                onCancel = { onCancel(record) },
-                onDelete = { onDelete(record) },
-            )
+            GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                DownloadRow(
+                    record = record,
+                    onOpen = { onOpen(record) },
+                    onShare = { onShare(record) },
+                    onCancel = { onCancel(record) },
+                    onDelete = { onDelete(record) },
+                )
+            }
         }
     }
 }
@@ -63,48 +61,50 @@ private fun DownloadRow(
     onCancel: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        BasicComponent(
-            title = record.fileName,
-            summary = summaryOf(record),
-            onClick = if (record.status == DownloadStatus.SUCCESSFUL) onOpen else onCancel,
-            onClickLabel = record.fileName,
-            endActions = {
-                Row {
-                    if (record.status == DownloadStatus.SUCCESSFUL) {
-                        TextButton(text = "分享", onClick = onShare)
-                    }
-                    if (record.isActive) {
-                        TextButton(text = "取消", onClick = onCancel)
-                    }
-                    TextButton(text = "删除", onClick = onDelete)
+    val fraction = progressFraction(record)
+    BasicComponent(
+        title = record.fileName,
+        summary = summaryOf(record),
+        onClick = if (record.status == DownloadStatus.SUCCESSFUL) onOpen else onCancel,
+        onClickLabel = record.fileName,
+        endActions = {
+            Row {
+                if (record.status == DownloadStatus.SUCCESSFUL) {
+                    TextButton(text = "分享", onClick = onShare)
                 }
-            },
-        )
-        val fraction = progressFraction(record)
-        if (fraction != null && fraction < 1f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(3.dp)
-                    .background(
-                        color = MiuixTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(2.dp),
-                    )
-            ) {
+                if (record.isActive) {
+                    TextButton(text = "取消", onClick = onCancel)
+                }
+                TextButton(text = "删除", onClick = onDelete)
+            }
+        },
+        bottomAction = if (fraction != null && fraction < 1f) {
+            {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(fraction)
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
                         .height(3.dp)
                         .background(
-                            color = MiuixTheme.colorScheme.primary,
+                            color = MiuixTheme.colorScheme.secondaryContainer,
                             shape = RoundedCornerShape(2.dp),
-                        )
-                )
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .height(3.dp)
+                            .background(
+                                color = MiuixTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(2.dp),
+                            ),
+                    )
+                }
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 private fun progressFraction(record: DownloadRecord): Float? {
