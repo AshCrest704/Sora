@@ -1,6 +1,7 @@
 package com.ashcrest.sora.home
 
 import android.net.Uri
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -108,9 +111,31 @@ fun HomeScreen(
     val contentBackdrop = rememberLayerBackdrop(backgroundColor = surface)
     val scrollState = rememberScrollState()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var wallpaperBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(backgroundMode, wallpaper?.localPath, wallpaper?.url) {
+        wallpaperBitmap = null
+        if (backgroundMode == 1) {
+            val path = wallpaper?.localPath.orEmpty()
+            if (path.isNotBlank()) {
+                val file = java.io.File(path)
+                if (file.exists() && file.length() > 0) {
+                    wallpaperBitmap = runCatching {
+                        BitmapFactory.decodeFile(path)?.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(surface)) {
-        if (showWallpaper) {
+        if (backgroundMode == 1 && wallpaperBitmap != null) {
+            Image(
+                bitmap = wallpaperBitmap!!,
+                contentDescription = "Bing 每日壁纸",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (showWallpaper) {
             AsyncImage(
                 model = backgroundModel,
                 contentDescription = if (backgroundMode == 1) "Bing 每日壁纸" else "背景图像",

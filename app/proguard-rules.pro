@@ -34,6 +34,14 @@
 -keep interface coil3.util.FetcherServiceLoaderTarget
 -keep interface coil3.util.DecoderServiceLoaderTarget
 
+# Coil3 的 Mapper/Fetcher/Decoder/Keyer 通过静态字段与反射注册，R8 会裁掉未直接引用的静态单例
+-keep class coil3.map.** { *; }
+-keep class coil3.fetch.** { *; }
+-keep class coil3.decode.** { *; }
+-keep class coil3.key.** { *; }
+-keep class coil3.network.** { *; }
+-keep class coil3.network.okhttp.internal.** { *; }
+
 # WebView JS bridge（仅保留受控 GM 桥接类）
 -keepclassmembers class com.ashcrest.sora.scripts.** {
     @android.webkit.JavascriptInterface <methods>;
