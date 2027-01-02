@@ -16,7 +16,7 @@ import com.ashcrest.sora.app.SoraEmptyHint
 import com.ashcrest.sora.app.SoraPageScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -40,7 +40,7 @@ fun DownloadsScreen(
             }
         }
         items(downloads, key = { it.id }) { record ->
-            GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+            Card(modifier = Modifier.padding(bottom = 8.dp)) {
                 DownloadRow(
                     record = record,
                     onOpen = { onOpen(record) },

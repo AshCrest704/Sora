@@ -122,8 +122,7 @@ fun SoraApp(
             val wide = maxWidth >= 600.dp
             val railShouldExpand = maxWidth >= 1200.dp
             var railAutoExpanded by remember { mutableStateOf<Boolean?>(null) }
-            val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
-            val pageBottomPadding = if (wide) 24.dp else 104.dp
+            val pageBottomPadding = if (wide) 24.dp else 96.dp
 
             LaunchedEffect(wide, railShouldExpand) {
                 if (wide) {
@@ -243,11 +242,9 @@ fun SoraApp(
                         onSelect = navigation::select,
                         backdrop = bars,
                         capsuleMaxWidth = GlassNavigationBarDefaults.maxWidth(navigationItems.size),
-                        defaultWindowInsetsPadding = false,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(horizontal = 24.dp)
-                            .padding(bottom = bottomInset.calculateBottomPadding() + 12.dp),
+                            .padding(horizontal = 24.dp),
                     )
                 }
             }

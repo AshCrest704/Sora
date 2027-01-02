@@ -45,8 +45,9 @@ import com.ashcrest.sora.util.UrlResolver
 import com.ashcrest.sora.util.VersionInfo
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -157,7 +158,7 @@ fun SettingsScreen(
     ) { backdrop ->
         item(key = "themeTitle") { SoraGroupTitle("主题") }
         item(key = "theme") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 ArrowPreference(
                     title = "主题设置",
                     summary = "自定义更多主题选项",
@@ -167,7 +168,7 @@ fun SettingsScreen(
         }
         item(key = "searchTitle") { SoraGroupTitle("搜索") }
         item(key = "search") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 GlassDropdownPreference(
                     title = "默认搜索引擎",
                     summary = "选择搜索框使用的搜索引擎",
@@ -188,7 +189,7 @@ fun SettingsScreen(
         }
         item(key = "homeTitle") { SoraGroupTitle("首页") }
         item(key = "backgroundImage") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 GlassDropdownPreference(
                     title = "背景图像",
                     summary = "可以选择默认、每日壁纸或自定义图像",
@@ -197,41 +198,41 @@ fun SettingsScreen(
                     onSelectedIndexChange = onSetBackgroundImageMode,
                     backdrop = backdrop,
                 )
-                CapturedAnimatedVisibility(
-                    visible = backgroundMode == BACKGROUND_CUSTOM,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
-                        CustomBackgroundCard(
-                            uri = customBackgroundUri,
-                            onClick = { launchGalleryPicker() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                        )
-                    }
-                }
+            }
+        }
+        item(key = "customBackground") {
+            CapturedAnimatedVisibility(
+                visible = backgroundMode == BACKGROUND_CUSTOM,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                CustomBackgroundCard(
+                    uri = customBackgroundUri,
+                    onClick = { launchGalleryPicker() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                )
             }
         }
         item(key = "dailyWallpaperIntro") {
+            val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
             CapturedAnimatedVisibility(
                 visible = backgroundMode == BACKGROUND_DAILY,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
-                val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
-                Text(
-                    text = copyright ?: "每日壁纸：每天自动更换一张 Bing 精选图片作为首页背景。",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
+                Card(modifier = Modifier.padding(bottom = 12.dp)) {
+                    BasicComponent(
+                        title = "每日壁纸介绍",
+                        summary = copyright ?: "每天自动更换一张 Bing 精选图片作为首页背景。",
+                    )
+                }
             }
         }
         item(key = "browseTitle") { SoraGroupTitle("浏览") }
         item(key = "browse") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 SwitchPreference(
                     title = "恢复上次的标签页",
                     summary = "重新打开应用时恢复未关闭的页面",
@@ -260,7 +261,7 @@ fun SettingsScreen(
         }
         item(key = "dataTitle") { SoraGroupTitle("数据") }
         item(key = "data") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 ArrowPreference(
                     title = "清除网站数据",
                     summary = "Cookie、缓存、表单与已保存密码",
@@ -275,7 +276,7 @@ fun SettingsScreen(
         }
         item(key = "scriptsTitle") { SoraGroupTitle("脚本") }
         item(key = "scripts") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 SwitchPreference(
                     title = "启用用户脚本",
                     summary = "在匹配的页面上自动运行已启用的脚本",
@@ -291,7 +292,7 @@ fun SettingsScreen(
         }
         item(key = "aboutTitle") { SoraGroupTitle("关于") }
         item(key = "about") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 ArrowPreference(
                     title = "隐私与权限",
                     summary = "阅读 Sora 的权限边界说明",

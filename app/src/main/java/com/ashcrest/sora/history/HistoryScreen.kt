@@ -22,7 +22,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -119,7 +119,7 @@ fun HistoryScreen(
                 SoraGroupTitle(day)
             }
             items(entries, key = { it.id }) { entry ->
-                GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                Card(modifier = Modifier.padding(bottom = 8.dp)) {
                     BasicComponent(
                         title = entry.title,
                         summary = "${timeLabel(entry.visitedAt)} · ${entry.url}",

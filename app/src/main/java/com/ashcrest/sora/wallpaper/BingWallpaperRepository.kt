@@ -23,10 +23,15 @@ class BingWallpaperRepository(
     private val json = Json { ignoreUnknownKeys = true }
     private val cacheFile: File get() = File(context.filesDir, "bing_wallpaper.json")
 
+    suspend fun cached(): BingWallpaper? = withContext(Dispatchers.IO) {
+        readCache().current
+    }
+
     suspend fun load(forceRefresh: Boolean = false): BingWallpaperCache =
         withContext(Dispatchers.IO) {
             val cached = readCache()
-            val today = java.time.LocalDate.now().toString()
+            val today = java.time.LocalDate.now()
+                .format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
             if (!forceRefresh && cached.current != null && cached.current.date == today) {
                 return@withContext cached
             }
@@ -52,8 +57,14 @@ class BingWallpaperRepository(
             val root = json.parseToJsonElement(body)
             val images = root.asObject()["images"]?.asArray() ?: error("no images")
             val first = images.firstOrNull()?.asObject() ?: error("empty images")
+            val fullUrl = first["url"]?.asString().orEmpty()
             val base = first["urlbase"]?.asString().orEmpty()
-            val imageUrl = if (base.startsWith("http")) base else "https://www.bing.com$base"
+            val path = when {
+                fullUrl.isNotBlank() -> fullUrl
+                base.isNotBlank() -> "${base}_1920x1080.jpg"
+                else -> error("missing wallpaper url")
+            }
+            val imageUrl = if (path.startsWith("http")) path else "https://www.bing.com$path"
             return BingWallpaper(
                 url = imageUrl,
                 title = first["title"]?.asString().orEmpty(),

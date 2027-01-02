@@ -16,7 +16,7 @@ import com.ashcrest.sora.app.SoraActionButton
 import com.ashcrest.sora.app.SoraPageScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 
@@ -76,7 +76,7 @@ fun BookmarksScreen(
             item(key = "empty") { SoraEmptyHint("还没有书签，点右上角“添加”新建。") }
         } else {
             items(bookmarks, key = { it.id }) { bookmark ->
-                GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                Card(modifier = Modifier.padding(bottom = 8.dp)) {
                     BasicComponent(
                         title = bookmark.title,
                         summary = bookmark.url,

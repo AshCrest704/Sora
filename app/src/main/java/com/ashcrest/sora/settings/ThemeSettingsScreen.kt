@@ -62,7 +62,6 @@ import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -170,7 +169,7 @@ fun ThemeSettingsScreen(
         }
 
         item(key = "themeMode") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 SwitchPreference(
                     title = "跟随系统",
                     summary = "根据系统自动切换浅色与深色模式",
@@ -251,7 +250,7 @@ fun ThemeSettingsScreen(
 
         item(key = "appearanceTitle") { SoraGroupTitle("界面") }
         item(key = "appearance") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 SwitchPreference(
                     title = "模糊效果",
                     summary = if (shaderSupported) "启用顶栏和底栏模糊效果" else "当前设备不支持运行时着色器",
@@ -269,7 +268,7 @@ fun ThemeSettingsScreen(
 
         item(key = "navigationTitle") { SoraGroupTitle("导航") }
         item(key = "navigation") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 SwitchPreference(
                     title = "预测性返回手势",
                     summary = "启用对预测性返回手势的支持",

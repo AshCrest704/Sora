@@ -27,7 +27,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -118,7 +118,7 @@ fun ScriptsScreen(
     ) {
         item(key = "settingsTitle") { SoraGroupTitle("脚本设置") }
         item(key = "settings") {
-            GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
+            Card(modifier = Modifier.padding(bottom = 12.dp)) {
                 BasicComponent(
                     title = "脚本总开关",
                     summary = if (autoRun) "已允许脚本在匹配页面自动运行" else "全局关闭，仅保留脚本内容",
@@ -145,7 +145,7 @@ fun ScriptsScreen(
             }
         }
         items(scripts, key = { it.id }) { script ->
-            GlassCard(modifier = Modifier.padding(bottom = 8.dp)) {
+            Card(modifier = Modifier.padding(bottom = 8.dp)) {
                 BasicComponent(
                     title = script.name,
                     summary = scriptSummary(script),

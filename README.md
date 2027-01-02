@@ -75,7 +75,7 @@ keyPassword=<本机配置>
 
 ## CI
 
-工作流 `Sora Build`（`.github/workflows/sora-build.yml`），触发条件为 push、pull_request、workflow_dispatch，不设置会取消旧任务的 concurrency。
+工作流 `Sora Build`（`.github/workflows/sora-build.yml`），触发条件为 push、pull_request、workflow_dispatch，同一分支的新任务会自动取消进行中的旧任务。运行列表外部显示提交首行作为简短更新介绍，完整提交说明（详细更新细节）写入每次运行的 Summary 页面。
 
 构建 `assembleRelease assembleDebug`，只上传两份 APK：
 
