@@ -1,5 +1,6 @@
 package com.ashcrest.sora.home
 
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,9 +92,14 @@ fun HomeScreen(
     val wallpaper = state.wallpaper
     val backgroundMode = state.settings.backgroundImageMode
     val customBackgroundUri = state.settings.customBackgroundUri
-    val backgroundModel: String? = when (backgroundMode) {
-        1 -> wallpaper?.url
-        2 -> customBackgroundUri.takeIf { it.isNotBlank() }
+    val backgroundModel: Any? = when (backgroundMode) {
+        1 -> wallpaper?.let { wp ->
+            val local = wp.localPath.takeIf { it.isNotBlank() }
+                ?.let { path -> java.io.File(path) }
+                ?.takeIf { it.exists() && it.length() > 0 }
+            local ?: wp.url
+        }
+        2 -> customBackgroundUri.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
         else -> null
     }
     val showWallpaper = backgroundModel != null

@@ -28,6 +28,12 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
+# Coil3 ServiceLoader（保留接口与实现类名，避免 R8 折叠为同名导致 META-INF/services 内容错误）
+-keep class * implements coil3.util.FetcherServiceLoaderTarget { *; }
+-keep class * implements coil3.util.DecoderServiceLoaderTarget { *; }
+-keep interface coil3.util.FetcherServiceLoaderTarget
+-keep interface coil3.util.DecoderServiceLoaderTarget
+
 # WebView JS bridge（仅保留受控 GM 桥接类）
 -keepclassmembers class com.ashcrest.sora.scripts.** {
     @android.webkit.JavascriptInterface <methods>;

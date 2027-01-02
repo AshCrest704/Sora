@@ -9,6 +9,7 @@ data class BingWallpaper(
     val copyright: String = "",
     val date: String = "",
     val region: String = "",
+    val localPath: String = "",
 )
 
 @Serializable

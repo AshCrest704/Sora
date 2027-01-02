@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -256,107 +257,105 @@ fun AboutScreen(
                             )
                         }
     
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            LazyColumn(
-                                state = lazyListState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .scrollEndHaptic()
-                                    .overScrollVertical(onOffsetChanged = onOffsetChanged)
-                                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
-                                overscrollEffect = null,
-                                contentPadding = listPadding,
-                            ) {
-                                item(key = "logoSpacer") {
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .layout { measurable, constraints ->
-                                                val totalHeight = (
-                                                    logoHeightPx.intValue -
-                                                        listPadding.calculateTopPadding().roundToPx() +
-                                                        126.dp.roundToPx()
-                                                    ).coerceAtLeast(0)
-                                                val placeable = measurable.measure(
-                                                    constraints.copy(minHeight = totalHeight, maxHeight = totalHeight),
-                                                )
-                                                layout(placeable.width, placeable.height) {
-                                                    placeable.place(0, 0)
-                                                }
-                                            },
-                                    )
-                                }
-    
-                                item(key = "about") {
-                                    Box {
-                                        Spacer(Modifier.fillParentMaxHeight())
-                                        Column(
-                                            modifier = Modifier.padding(bottom = bottomPadding + 24.dp),
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .scrollEndHaptic()
+                                .overScrollVertical(onOffsetChanged = onOffsetChanged)
+                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                            overscrollEffect = null,
+                            contentPadding = listPadding,
+                        ) {
+                            item(key = "logoSpacer") {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .layout { measurable, constraints ->
+                                            val totalHeight = (
+                                                logoHeightPx.intValue -
+                                                    listPadding.calculateTopPadding().roundToPx() +
+                                                    126.dp.roundToPx()
+                                                ).coerceAtLeast(0)
+                                            val placeable = measurable.measure(
+                                                constraints.copy(minHeight = totalHeight, maxHeight = totalHeight),
+                                            )
+                                            layout(placeable.width, placeable.height) {
+                                                placeable.place(0, 0)
+                                            }
+                                        },
+                                )
+                            }
+
+                            item(key = "about") {
+                                Box {
+                                    Spacer(Modifier.fillParentMaxHeight())
+                                    Column(
+                                        modifier = Modifier.padding(bottom = bottomPadding + 24.dp),
+                                    ) {
+                                        GlassCard(
+                                            modifier = Modifier.padding(horizontal = 12.dp),
                                         ) {
-                                            GlassCard(
-                                                modifier = Modifier.padding(horizontal = 12.dp),
-                                            ) {
-                                                ArrowPreference(
-                                                    title = "查看源码",
-                                                    endActions = { EndValue("GitHub") },
-                                                    onClick = { onOpenUrl("https://github.com/AshCrest704/Sora") },
-                                                )
-                                                ArrowPreference(
-                                                    title = "问题反馈",
-                                                    endActions = { EndValue("Issues") },
-                                                    onClick = { onOpenUrl("https://github.com/AshCrest704/Sora/issues") },
-                                                )
-                                            }
-                                            GlassCard(
-                                                modifier = Modifier
-                                                    .padding(horizontal = 12.dp)
-                                                    .padding(top = 12.dp),
-                                            ) {
-                                                ArrowPreference(
-                                                    title = "许可证",
-                                                    endActions = { EndValue("Apache-2.0") },
-                                                    onClick = {
-                                                        uriHandler.openUri("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                                                    },
-                                                )
-                                                ArrowPreference(
-                                                    title = "第三方许可",
-                                                    onClick = { showLicenses = true },
-                                                )
-                                            }
-                                            GlassCard(
-                                                modifier = Modifier
-                                                    .padding(horizontal = 12.dp)
-                                                    .padding(top = 12.dp),
-                                            ) {
-                                                BasicComponent(
-                                                    title = "版本",
-                                                    summary = "v" + VersionInfo.versionName +
-                                                        " (" + VersionInfo.versionCode + ")",
-                                                )
-                                                BasicComponent(
-                                                    title = "包名",
-                                                    summary = "com.ashcrest.sora",
-                                                )
-                                                BasicComponent(
-                                                    title = "系统 WebView",
-                                                    summary = webViewSummary(context),
-                                                )
-                                            }
-                                            Spacer(modifier = Modifier.height(12.dp))
+                                            ArrowPreference(
+                                                title = "查看源码",
+                                                endActions = { EndValue("GitHub") },
+                                                onClick = { onOpenUrl("https://github.com/AshCrest704/Sora") },
+                                            )
+                                            ArrowPreference(
+                                                title = "问题反馈",
+                                                endActions = { EndValue("Issues") },
+                                                onClick = { onOpenUrl("https://github.com/AshCrest704/Sora/issues") },
+                                            )
                                         }
+                                        GlassCard(
+                                            modifier = Modifier
+                                                .padding(horizontal = 12.dp)
+                                                .padding(top = 12.dp),
+                                        ) {
+                                            ArrowPreference(
+                                                title = "许可证",
+                                                endActions = { EndValue("Apache-2.0") },
+                                                onClick = {
+                                                    uriHandler.openUri("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                                                },
+                                            )
+                                            ArrowPreference(
+                                                title = "第三方许可",
+                                                onClick = { showLicenses = true },
+                                            )
+                                        }
+                                        GlassCard(
+                                            modifier = Modifier
+                                                .padding(horizontal = 12.dp)
+                                                .padding(top = 12.dp),
+                                        ) {
+                                            BasicComponent(
+                                                title = "版本",
+                                                summary = "v" + VersionInfo.versionName +
+                                                    " (" + VersionInfo.versionCode + ")",
+                                            )
+                                            BasicComponent(
+                                                title = "包名",
+                                                summary = "com.ashcrest.sora",
+                                            )
+                                            BasicComponent(
+                                                title = "系统 WebView",
+                                                summary = webViewSummary(context),
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(12.dp))
                                     }
                                 }
                             }
-                            VerticalScrollBar(
-                                adapter = rememberScrollBarAdapter(lazyListState),
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .fillMaxSize(),
-                                trackPadding = listPadding,
-                                topAppBarScrollBehavior = topAppBarScrollBehavior,
-                            )
                         }
+                        VerticalScrollBar(
+                            adapter = rememberScrollBarAdapter(lazyListState),
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight(),
+                            trackPadding = listPadding,
+                            topAppBarScrollBehavior = topAppBarScrollBehavior,
+                        )
                     },
                 ) { measurables, constraints ->
                     val relaxed = constraints.copy(minWidth = 0, minHeight = 0)
@@ -365,11 +364,13 @@ fun AboutScreen(
                         logoHeightPx.intValue = logoPlaceable.height
                     }
                     val listPlaceable = measurables[1].measure(relaxed)
+                    val scrollBarPlaceable = measurables[2].measure(relaxed)
                     val width = constraints.constrainWidth(maxOf(logoPlaceable.width, listPlaceable.width))
                     val height = constraints.constrainHeight(maxOf(logoPlaceable.height, listPlaceable.height))
                     layout(width, height) {
                         logoPlaceable.placeRelative(0, 0)
                         listPlaceable.placeRelative(0, 0)
+                        scrollBarPlaceable.placeRelative(width - scrollBarPlaceable.width, 0)
                     }
                 }
             }
