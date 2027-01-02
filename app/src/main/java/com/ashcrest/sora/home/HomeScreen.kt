@@ -2,11 +2,14 @@ package com.ashcrest.sora.home
 
 import android.net.Uri
 import android.graphics.BitmapFactory
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -111,23 +115,43 @@ fun HomeScreen(
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurActive = state.settings.blurEnabled && shaderSupported
     val contentBackdrop = rememberLayerBackdrop()
+    val wallpaperBackdrop = rememberLayerBackdrop()
     val scrollState = rememberScrollState()
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    var wallpaperBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(backgroundMode, wallpaper?.localPath, wallpaper?.url) {
-        wallpaperBitmap = null
+    val wallpaperKey = when (backgroundMode) {
+        1 -> wallpaper?.localPath?.takeIf { it.isNotBlank() } ?: wallpaper?.url.orEmpty()
+        2 -> customBackgroundUri
+        else -> ""
+    }
+    val layerKey = "$backgroundMode:$wallpaperKey"
+    var displayedLayer by remember {
+        mutableStateOf(WallpaperLayer(key = "", bitmap = null, model = null))
+    }
+    LaunchedEffect(backgroundMode, wallpaper?.localPath, wallpaper?.url, customBackgroundUri) {
         if (backgroundMode == 1) {
             val path = wallpaper?.localPath.orEmpty()
+            var bitmap: androidx.compose.ui.graphics.ImageBitmap? = null
             if (path.isNotBlank()) {
                 val file = java.io.File(path)
                 if (file.exists() && file.length() > 0) {
-                    wallpaperBitmap = withContext(Dispatchers.IO) {
+                    bitmap = withContext(Dispatchers.IO) {
                         runCatching {
                             BitmapFactory.decodeFile(path)?.asImageBitmap()
                         }.getOrNull()
                     }
                 }
             }
+            val model: Any? = if (bitmap != null) null else wallpaper?.url?.takeIf { it.isNotBlank() }
+            displayedLayer = if (bitmap != null || model != null) {
+                WallpaperLayer(key = layerKey, bitmap = bitmap, model = model)
+            } else {
+                WallpaperLayer(key = "", bitmap = null, model = null)
+            }
+        } else if (backgroundMode == 2 && backgroundModel != null) {
+            displayedLayer = WallpaperLayer(key = layerKey, bitmap = null, model = backgroundModel)
+        } else {
+            displayedLayer = WallpaperLayer(key = "", bitmap = null, model = null)
         }
     }
 
@@ -140,25 +164,46 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(surface),
+                    .background(surface)
+                    .layerBackdrop(wallpaperBackdrop),
             ) {
-                val bitmap = wallpaperBitmap
-                if (backgroundMode == 1 && bitmap != null) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = "Bing 每日壁纸",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else if (showWallpaper) {
-                    AsyncImage(
-                        model = backgroundModel,
-                        contentDescription = if (backgroundMode == 1) "Bing 每日壁纸" else "背景图像",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                Crossfade(
+                    targetState = displayedLayer,
+                    animationSpec = tween(durationMillis = 800),
+                    label = "homeWallpaper",
+                ) { layer ->
+                    if (layer.bitmap != null) {
+                        Image(
+                            bitmap = layer.bitmap,
+                            contentDescription = "Bing 每日壁纸",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (layer.model != null) {
+                        AsyncImage(
+                            model = layer.model,
+                            contentDescription = if (backgroundMode == 1) "Bing 每日壁纸" else "背景图像",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
+        }
+
+        if (showWallpaper && blurActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(statusBarHeight + 12.dp)
+                    .align(Alignment.TopCenter)
+                    .progressiveTextureBlur(
+                        backdrop = wallpaperBackdrop,
+                        shape = RoundedCornerShape(0.dp),
+                        blurRadius = 20f,
+                        gradient = ProgressiveBlur.Top,
+                    )
+            )
         }
 
         Column(
@@ -206,22 +251,8 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
-
-        if (blurActive) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .align(Alignment.TopCenter)
-                    .progressiveTextureBlur(
-                        backdrop = contentBackdrop,
-                        shape = RoundedCornerShape(0.dp),
-                        blurRadius = 25f,
-                        gradient = ProgressiveBlur.Top.copy(endFraction = 0.2f),
-                    )
-            )
-        }
     }
+
     BookmarkEditorDialog(
         show = showAddDialog,
         bookmark = null,
@@ -494,3 +525,8 @@ private fun SmallAction(label: String, onClick: () -> Unit) {
         Text(text = label, style = MiuixTheme.textStyles.body2)
     }
 }
+private data class WallpaperLayer(
+    val key: String,
+    val bitmap: androidx.compose.ui.graphics.ImageBitmap?,
+    val model: Any?,
+)
