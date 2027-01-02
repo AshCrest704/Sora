@@ -59,7 +59,7 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
             app.preferences.settings.collect { settings ->
                 val wasModeDaily = _uiState.value.settingsLoaded && _uiState.value.settings.backgroundImageMode == 1
                 _uiState.update { it.copy(settings = settings, settingsLoaded = true) }
-                if (settings.backgroundImageMode == 1 && (!wasModeDaily || _uiState.value.wallpaper == null)) {
+                if (settings.backgroundImageMode == 1 && !wasModeDaily && _uiState.value.wallpaper == null) {
                     refreshWallpaper()
                 }
             }
@@ -80,6 +80,7 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setBackgroundImageMode(mode: Int) {
         viewModelScope.launch {
+            _uiState.update { it.copy(settings = it.settings.copy(backgroundImageMode = mode)) }
             app.preferences.setBackgroundImageMode(mode)
             if (mode == 1) {
                 refreshWallpaper(force = true)
@@ -90,22 +91,20 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
     fun setCustomBackgroundUri(uri: String) = persist { app.preferences.setCustomBackgroundUri(uri) }
 
     fun refreshWallpaper(force: Boolean = false) {
-        if (_uiState.value.wallpaperLoading && !force) return
+        if (wallpaperJob?.isActive == true && !force) return
         if (force) wallpaperJob?.cancel()
         wallpaperJob = viewModelScope.launch {
             _uiState.update { it.copy(wallpaperLoading = true) }
-            if (_uiState.value.wallpaper == null) {
-                val cached = runCatching { app.wallpaperRepository.cached() }.getOrNull()
-                if (cached != null) {
-                    _uiState.update { state -> state.copy(wallpaper = cached) }
-                }
+            val cached = runCatching { app.wallpaperRepository.cached() }.getOrNull()
+            if (cached != null && !force) {
+                _uiState.update { state -> state.copy(wallpaper = cached) }
             }
             val cache = runCatching {
                 app.wallpaperRepository.load(forceRefresh = force)
-            }.getOrNull()
+            }.onFailure { android.util.Log.w("SoraWallpaper", "refreshWallpaper failed", it) }.getOrNull()
             _uiState.update {
                 it.copy(
-                    wallpaper = cache?.current ?: it.wallpaper,
+                    wallpaper = cache?.current ?: it.wallpaper ?: cached,
                     wallpaperLoading = false,
                 )
             }

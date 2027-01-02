@@ -110,7 +110,7 @@ fun HomeScreen(
     val showWallpaper = backgroundModel != null
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurActive = state.settings.blurEnabled && shaderSupported
-    val contentBackdrop = rememberLayerBackdrop(backgroundColor = surface)
+    val contentBackdrop = rememberLayerBackdrop()
     val scrollState = rememberScrollState()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var wallpaperBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -131,92 +131,97 @@ fun HomeScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(surface)) {
-        val bitmap = wallpaperBitmap
-        if (backgroundMode == 1 && bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = "Bing 每日壁纸",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else if (showWallpaper) {
-            AsyncImage(
-                model = backgroundModel,
-                contentDescription = if (backgroundMode == 1) "Bing 每日壁纸" else "背景图像",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .layerBackdrop(contentBackdrop),
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .verticalScroll(scrollState, overscrollEffect = null)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                    .padding(bottom = bottomBarHeight + 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .background(surface),
             ) {
-                Spacer(Modifier.height(if (wide) 56.dp else 38.dp))
-                SoraLogo()
-                Spacer(Modifier.height(22.dp))
-                SearchBox(wide = wide, onSearch = onSearch)
-                Spacer(Modifier.height(26.dp))
-                BookmarkSection(
-                    state = state,
-                    wide = wide,
-                    overWallpaper = showWallpaper,
-                    onOpenBookmark = onOpenBookmark,
-                    onEditBookmarks = onEditBookmarks,
-                    onRequestAdd = { showAddDialog = true },
-                    onDeleteBookmark = onDeleteBookmark,
-                    onMoveBookmark = onMoveBookmark,
-                )
-                Spacer(Modifier.height(14.dp))
-                Button(
-                    onClick = onEditBookmarks,
-                    cornerRadius = 50.dp,
-                    minWidth = 96.dp,
-                    minHeight = 40.dp,
-                    colors = ButtonDefaults.buttonColors(
-                        color = if (showWallpaper) Color.Black.copy(alpha = 0.34f)
-                        else MiuixTheme.colorScheme.secondaryContainer,
-                        contentColor = if (showWallpaper) Color.White
-                        else MiuixTheme.colorScheme.onSecondaryContainer,
-                    ),
-                ) {
-                    Text(
-                        text = if (state.editing) "完成" else "编辑",
-                        style = MiuixTheme.textStyles.button,
+                val bitmap = wallpaperBitmap
+                if (backgroundMode == 1 && bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = "Bing 每日壁纸",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (showWallpaper) {
+                    AsyncImage(
+                        model = backgroundModel,
+                        contentDescription = if (backgroundMode == 1) "Bing 每日壁纸" else "背景图像",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
-                Spacer(Modifier.height(16.dp))
-            }
-
-            if (blurActive) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp)
-                        .align(Alignment.TopCenter)
-                        .progressiveTextureBlur(
-                            backdrop = contentBackdrop,
-                            shape = RoundedCornerShape(0.dp),
-                            blurRadius = 25f,
-                            gradient = ProgressiveBlur.Top.copy(endFraction = 0.2f),
-                        )
-                )
             }
         }
-    }
 
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .verticalScroll(scrollState, overscrollEffect = null)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                .padding(bottom = bottomBarHeight + 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(if (wide) 56.dp else 38.dp))
+            SoraLogo()
+            Spacer(Modifier.height(22.dp))
+            SearchBox(wide = wide, onSearch = onSearch)
+            Spacer(Modifier.height(26.dp))
+            BookmarkSection(
+                state = state,
+                wide = wide,
+                overWallpaper = showWallpaper,
+                onOpenBookmark = onOpenBookmark,
+                onEditBookmarks = onEditBookmarks,
+                onRequestAdd = { showAddDialog = true },
+                onDeleteBookmark = onDeleteBookmark,
+                onMoveBookmark = onMoveBookmark,
+            )
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onEditBookmarks,
+                cornerRadius = 50.dp,
+                minWidth = 96.dp,
+                minHeight = 40.dp,
+                colors = ButtonDefaults.buttonColors(
+                    color = if (showWallpaper) Color.Black.copy(alpha = 0.34f)
+                    else MiuixTheme.colorScheme.secondaryContainer,
+                    contentColor = if (showWallpaper) Color.White
+                    else MiuixTheme.colorScheme.onSecondaryContainer,
+                ),
+            ) {
+                Text(
+                    text = if (state.editing) "完成" else "编辑",
+                    style = MiuixTheme.textStyles.button,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        if (blurActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .align(Alignment.TopCenter)
+                    .progressiveTextureBlur(
+                        backdrop = contentBackdrop,
+                        shape = RoundedCornerShape(0.dp),
+                        blurRadius = 25f,
+                        gradient = ProgressiveBlur.Top.copy(endFraction = 0.2f),
+                    )
+            )
+        }
+    }
     BookmarkEditorDialog(
         show = showAddDialog,
         bookmark = null,
