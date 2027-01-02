@@ -37,6 +37,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -119,18 +121,21 @@ fun HomeScreen(
             if (path.isNotBlank()) {
                 val file = java.io.File(path)
                 if (file.exists() && file.length() > 0) {
-                    wallpaperBitmap = runCatching {
-                        BitmapFactory.decodeFile(path)?.asImageBitmap()
-                    }.getOrNull()
+                    wallpaperBitmap = withContext(Dispatchers.IO) {
+                        runCatching {
+                            BitmapFactory.decodeFile(path)?.asImageBitmap()
+                        }.getOrNull()
+                    }
                 }
             }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(surface)) {
-        if (backgroundMode == 1 && wallpaperBitmap != null) {
+        val bitmap = wallpaperBitmap
+        if (backgroundMode == 1 && bitmap != null) {
             Image(
-                bitmap = wallpaperBitmap!!,
+                bitmap = bitmap,
                 contentDescription = "Bing 每日壁纸",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
