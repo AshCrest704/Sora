@@ -3,7 +3,6 @@ name: Sora Build
 on:
   push:
   pull_request:
-  workflow_dispatch:
 
 concurrency:
   group: sora-build-${{ github.ref }}

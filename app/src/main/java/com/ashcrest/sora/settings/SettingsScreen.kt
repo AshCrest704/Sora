@@ -198,6 +198,17 @@ fun SettingsScreen(
                     onSelectedIndexChange = onSetBackgroundImageMode,
                     backdrop = backdrop,
                 )
+                val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
+                CapturedAnimatedVisibility(
+                    visible = backgroundMode == BACKGROUND_DAILY,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    BasicComponent(
+                        title = "每日壁纸介绍",
+                        summary = copyright ?: "每天自动更换一张 Bing 精选图片作为首页背景。",
+                    )
+                }
             }
         }
         item(key = "customBackground") {
@@ -213,21 +224,6 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .padding(bottom = 12.dp),
                 )
-            }
-        }
-        item(key = "dailyWallpaperIntro") {
-            val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
-            CapturedAnimatedVisibility(
-                visible = backgroundMode == BACKGROUND_DAILY,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Card(modifier = Modifier.padding(bottom = 12.dp)) {
-                    BasicComponent(
-                        title = "每日壁纸介绍",
-                        summary = copyright ?: "每天自动更换一张 Bing 精选图片作为首页背景。",
-                    )
-                }
             }
         }
         item(key = "browseTitle") { SoraGroupTitle("浏览") }
