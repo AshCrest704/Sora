@@ -90,6 +90,7 @@ fun HomeScreen(
     state: HomeUiState,
     wide: Boolean,
     bottomBarHeight: Dp,
+    wallpaperLayer: androidx.compose.runtime.MutableState<WallpaperLayer>,
     onSearch: (String) -> Unit,
     onOpenBookmark: (Bookmark) -> Unit,
     onEditBookmarks: () -> Unit,
@@ -124,12 +125,12 @@ fun HomeScreen(
         else -> ""
     }
     val layerKey = "$backgroundMode:$wallpaperKey"
-    var displayedLayer by remember {
-        mutableStateOf(WallpaperLayer(key = "", bitmap = null, model = null))
-    }
+    val displayedLayer: WallpaperLayer? = wallpaperLayer.value.takeIf { it.key.isNotEmpty() } ?: null
     LaunchedEffect(backgroundMode, wallpaper?.localPath, wallpaper?.url, customBackgroundUri) {
+        val current = wallpaperLayer.value
         if (backgroundMode == 1) {
             val path = wallpaper?.localPath.orEmpty()
+            if (current.key == layerKey) return@LaunchedEffect
             var bitmap: androidx.compose.ui.graphics.ImageBitmap? = null
             if (path.isNotBlank()) {
                 val file = java.io.File(path)
@@ -142,15 +143,19 @@ fun HomeScreen(
                 }
             }
             val model: Any? = if (bitmap != null) null else wallpaper?.url?.takeIf { it.isNotBlank() }
-            displayedLayer = if (bitmap != null || model != null) {
+            wallpaperLayer.value = if (bitmap != null || model != null) {
                 WallpaperLayer(key = layerKey, bitmap = bitmap, model = model)
             } else {
                 WallpaperLayer(key = "", bitmap = null, model = null)
             }
         } else if (backgroundMode == 2 && backgroundModel != null) {
-            displayedLayer = WallpaperLayer(key = layerKey, bitmap = null, model = backgroundModel)
+            if (current.key != layerKey) {
+                wallpaperLayer.value = WallpaperLayer(key = layerKey, bitmap = null, model = backgroundModel)
+            }
         } else {
-            displayedLayer = WallpaperLayer(key = "", bitmap = null, model = null)
+            if (current.key.isNotEmpty()) {
+                wallpaperLayer.value = WallpaperLayer(key = "", bitmap = null, model = null)
+            }
         }
     }
 
@@ -166,7 +171,7 @@ fun HomeScreen(
                     .background(surface),
             ) {
                 Crossfade(
-                    targetState = displayedLayer,
+                    targetState = displayedLayer ?: EmptyWallpaperLayer,
                     animationSpec = tween(durationMillis = 800),
                     label = "homeWallpaper",
                 ) { layer ->
@@ -522,8 +527,10 @@ private fun SmallAction(label: String, onClick: () -> Unit) {
         Text(text = label, style = MiuixTheme.textStyles.body2)
     }
 }
-private data class WallpaperLayer(
+data class WallpaperLayer(
     val key: String,
     val bitmap: androidx.compose.ui.graphics.ImageBitmap?,
     val model: Any?,
 )
+
+val EmptyWallpaperLayer = WallpaperLayer(key = "", bitmap = null, model = null)

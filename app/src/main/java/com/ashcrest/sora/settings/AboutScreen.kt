@@ -251,7 +251,7 @@ fun AboutScreen(
                                         scaleY = 1 - (versionProgress * 0.05f)
                                     },
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                text = "v" + VersionInfo.versionName + " (" + VersionInfo.versionCode + ")",
+                                text = VersionInfo.versionName + " (" + VersionInfo.versionCode + ")",
                                 fontSize = 14.sp,
                                 textAlign = TextAlign.Center,
                             )
@@ -331,7 +331,7 @@ fun AboutScreen(
                                         ) {
                                             BasicComponent(
                                                 title = "版本",
-                                                summary = "v" + VersionInfo.versionName +
+                                                summary = VersionInfo.versionName +
                                                     " (" + VersionInfo.versionCode + ")",
                                             )
                                             BasicComponent(

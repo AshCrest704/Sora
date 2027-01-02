@@ -96,6 +96,7 @@ fun SoraApp(
         val behindRail: LayerBackdrop? = if (blurActive) rememberLayerBackdrop() else null
         val bars: LayerBackdrop? = if (blurActive) rememberLayerBackdrop(backgroundColor = surface) else null
         val railState = rememberGlassNavigationRailState(initialExpanded = false)
+        val wallpaperLayer = remember { mutableStateOf(com.ashcrest.sora.home.EmptyWallpaperLayer) }
 
         val navigationItems = remember {
             listOf(
@@ -186,6 +187,7 @@ fun SoraApp(
                                     state = state,
                                     wide = wide,
                                     bottomBarHeight = if (wide) 0.dp else 96.dp,
+                                    wallpaperLayer = wallpaperLayer,
                                     onSearch = onSearch,
                                     onOpenBookmark = { onOpenUrl(it.url) },
                                     onEditBookmarks = viewModel::toggleEditing,
