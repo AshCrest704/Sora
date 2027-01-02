@@ -31,7 +31,7 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private var pollJob: Job? = null
-    private var lastWallpaperRegion: String? = null
+    private var dailyWallpaperRequested = false
 
     init {
         viewModelScope.launch {
@@ -58,11 +58,9 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             app.preferences.settings.collect { settings ->
                 _uiState.update { it.copy(settings = settings, settingsLoaded = true) }
-                if (settings.bingWallpaperEnabled || settings.backgroundImageMode == 1) {
-                    if (lastWallpaperRegion != settings.wallpaperRegion) {
-                        lastWallpaperRegion = settings.wallpaperRegion
-                        refreshWallpaper(settings.wallpaperRegion)
-                    }
+                if (settings.backgroundImageMode == 1 && !dailyWallpaperRequested) {
+                    dailyWallpaperRequested = true
+                    refreshWallpaper()
                 }
             }
         }
@@ -80,36 +78,24 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(transientMessage = message) }
     }
 
-    fun setWallpaperEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            app.preferences.setBingWallpaperEnabled(enabled)
-            if (enabled) refreshWallpaper(_uiState.value.settings.wallpaperRegion)
-        }
-    }
-
-    fun setWallpaperRegion(region: String) {
-        viewModelScope.launch {
-            app.preferences.setWallpaperRegion(region)
-            lastWallpaperRegion = region
-            refreshWallpaper(region, force = true)
-        }
-    }
-
     fun setBackgroundImageMode(mode: Int) {
         viewModelScope.launch {
             app.preferences.setBackgroundImageMode(mode)
-            if (mode == 1) refreshWallpaper(_uiState.value.settings.wallpaperRegion)
+            if (mode == 1) {
+                dailyWallpaperRequested = true
+                refreshWallpaper(force = true)
+            }
         }
     }
 
     fun setCustomBackgroundUri(uri: String) = persist { app.preferences.setCustomBackgroundUri(uri) }
 
-    fun refreshWallpaper(region: String = _uiState.value.settings.wallpaperRegion, force: Boolean = false) {
+    fun refreshWallpaper(force: Boolean = false) {
         if (_uiState.value.wallpaperLoading && !force) return
         viewModelScope.launch {
             _uiState.update { it.copy(wallpaperLoading = true) }
             val cache = runCatching {
-                app.wallpaperRepository.load(region, forceRefresh = force)
+                app.wallpaperRepository.load(forceRefresh = force)
             }.getOrNull()
             _uiState.update {
                 it.copy(
@@ -274,7 +260,6 @@ class SoraViewModel(application: Application) : AndroidViewModel(application) {
     fun setMonetPaletteStyle(index: Int) = persist { app.preferences.setMonetPaletteStyle(index) }
     fun setMonetColorSpec(index: Int) = persist { app.preferences.setMonetColorSpec(index) }
     fun setMonetPureBlack(enabled: Boolean) = persist { app.preferences.setMonetPureBlack(enabled) }
-    fun setWallpaperRegionPreference(region: String) = setWallpaperRegion(region)
     fun setAutoRunScripts(enabled: Boolean) = persist { app.preferences.setAutoRunScripts(enabled) }
     fun setRestoreTabs(enabled: Boolean) = persist { app.preferences.setRestoreTabs(enabled) }
     fun setBlurEnabled(enabled: Boolean) = persist { app.preferences.setBlurEnabled(enabled) }

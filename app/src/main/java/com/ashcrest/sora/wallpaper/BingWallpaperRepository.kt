@@ -23,14 +23,14 @@ class BingWallpaperRepository(
     private val json = Json { ignoreUnknownKeys = true }
     private val cacheFile: File get() = File(context.filesDir, "bing_wallpaper.json")
 
-    suspend fun load(region: String, forceRefresh: Boolean = false): BingWallpaperCache =
+    suspend fun load(forceRefresh: Boolean = false): BingWallpaperCache =
         withContext(Dispatchers.IO) {
             val cached = readCache()
             val today = java.time.LocalDate.now().toString()
             if (!forceRefresh && cached.current != null && cached.current.date == today) {
                 return@withContext cached
             }
-            val fetched = runCatching { fetch(region) }.getOrNull()
+            val fetched = runCatching { fetch() }.getOrNull()
             if (fetched == null) {
                 return@withContext cached
             }
@@ -43,8 +43,8 @@ class BingWallpaperRepository(
             updated
         }
 
-    private fun fetch(region: String): BingWallpaper {
-        val url = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=$region"
+    private fun fetch(): BingWallpaper {
+        val url = "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1"
         val request = Request.Builder().url(url).header("User-Agent", "Sora/1.0").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
@@ -59,7 +59,7 @@ class BingWallpaperRepository(
                 title = first["title"]?.asString().orEmpty(),
                 copyright = first["copyright"]?.asString().orEmpty(),
                 date = first["startdate"]?.asString().orEmpty(),
-                region = region,
+                region = "",
             )
         }
     }

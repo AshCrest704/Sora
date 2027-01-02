@@ -16,12 +16,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,25 +56,16 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val REGIONS = listOf(
-    "zh-CN" to "中国",
-    "en-US" to "美国",
-    "en-GB" to "英国",
-    "ja-JP" to "日本",
-    "de-DE" to "德国",
-)
-
+private const val BACKGROUND_DAILY = 1
 private const val BACKGROUND_CUSTOM = 2
 
 private val BACKGROUND_IMAGE_OPTIONS = listOf("默认", "每日壁纸", "自定义")
 private const val MIUI_GALLERY_PICKER = "com.miui.gallery.picker.PickGalleryActivity"
 
 private enum class SettingsDialog {
-    Region,
     Privacy,
 }
 
@@ -87,7 +75,6 @@ fun SettingsScreen(
     bottomPadding: Dp,
     onClearWebsiteData: () -> Unit,
     onSetSearchEngine: (String) -> Unit,
-    onSetWallpaperRegion: (String) -> Unit,
     onSetBackgroundImageMode: (Int) -> Unit,
     onSetCustomBackgroundUri: (String) -> Unit,
     onSetRestoreTabs: (Boolean) -> Unit,
@@ -144,8 +131,6 @@ fun SettingsScreen(
     }
 
     val engine = UrlResolver.SearchEngine.fromId(settings.searchEngineId)
-    val regionLabel = REGIONS.firstOrNull { it.first == settings.wallpaperRegion }?.second
-        ?: settings.wallpaperRegion
     val scriptCount = state.scripts.size
     val enabledCount = state.scripts.count { it.enabled }
 
@@ -154,19 +139,6 @@ fun SettingsScreen(
         blurEnabled = blurEnabled,
         bottomPadding = bottomPadding,
         dialogs = { backdrop: Backdrop? ->
-            ChoiceDialog(
-                show = dialog == SettingsDialog.Region,
-                backdrop = backdrop,
-                title = "壁纸地区",
-                summary = "选择 Bing 每日壁纸使用的地区",
-                options = REGIONS.map { it.second },
-                selectedIndex = REGIONS.indexOfFirst { it.first == settings.wallpaperRegion },
-                onDismiss = { dialog = null },
-                onSelect = { index ->
-                    onSetWallpaperRegion(REGIONS[index].first)
-                    dialog = null
-                },
-            )
             InfoDialog(
                 show = dialog == SettingsDialog.Privacy,
                 backdrop = backdrop,
@@ -215,15 +187,6 @@ fun SettingsScreen(
             }
         }
         item(key = "homeTitle") { SoraGroupTitle("首页") }
-        item(key = "wallpaperIntro") {
-            val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
-            Text(
-                text = copyright ?: "每日壁纸：每天自动更换一张 Bing 精选图片作为首页背景。",
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
         item(key = "backgroundImage") {
             GlassCard(modifier = Modifier.padding(bottom = 12.dp)) {
                 GlassDropdownPreference(
@@ -231,15 +194,8 @@ fun SettingsScreen(
                     summary = "可以选择默认、每日壁纸或自定义图像",
                     items = BACKGROUND_IMAGE_OPTIONS,
                     selectedIndex = backgroundMode,
-                    onSelectedIndexChange = { index ->
-                        onSetBackgroundImageMode(index)
-                    },
+                    onSelectedIndexChange = onSetBackgroundImageMode,
                     backdrop = backdrop,
-                )
-                ArrowPreference(
-                    title = "壁纸地区",
-                    summary = regionLabel,
-                    onClick = { dialog = SettingsDialog.Region },
                 )
                 CapturedAnimatedVisibility(
                     visible = backgroundMode == BACKGROUND_CUSTOM,
@@ -256,6 +212,21 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+        }
+        item(key = "dailyWallpaperIntro") {
+            CapturedAnimatedVisibility(
+                visible = backgroundMode == BACKGROUND_DAILY,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                val copyright = state.wallpaper?.copyright?.takeIf { it.isNotBlank() }
+                Text(
+                    text = copyright ?: "每日壁纸：每天自动更换一张 Bing 精选图片作为首页背景。",
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
             }
         }
         item(key = "browseTitle") { SoraGroupTitle("浏览") }
@@ -331,46 +302,6 @@ fun SettingsScreen(
                     summary = "版本 ${VersionInfo.versionName} (${VersionInfo.versionCode})",
                     onClick = onOpenAbout,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChoiceDialog(
-    show: Boolean,
-    backdrop: Backdrop?,
-    title: String,
-    summary: String,
-    options: List<String>,
-    selectedIndex: Int,
-    onDismiss: () -> Unit,
-    onSelect: (Int) -> Unit,
-) {
-    GlassDialog(
-        show = show,
-        onDismissRequest = onDismiss,
-        backdrop = backdrop,
-        title = title,
-        summary = summary,
-    ) {
-        Column(
-            modifier = Modifier.selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            options.forEachIndexed { index, option ->
-                RadioButtonPreference(
-                    title = option,
-                    selected = index == selectedIndex,
-                    onClick = { onSelect(index) },
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            GlassDialogButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("取消", style = MiuixTheme.textStyles.button)
             }
         }
     }

@@ -18,7 +18,6 @@ data class SoraSettings(
     val searchEngineId: String = "bing",
     val colorMode: Int = 0,
     val bingWallpaperEnabled: Boolean = false,
-    val wallpaperRegion: String = "zh-CN",
     val backgroundImageMode: Int = 0,
     val customBackgroundUri: String = "",
     val autoRunUserScripts: Boolean = true,
@@ -44,7 +43,6 @@ class SoraPreferences(private val context: Context) {
         val searchEngine = stringPreferencesKey("search_engine")
         val colorMode = intPreferencesKey("color_mode")
         val bingWallpaper = booleanPreferencesKey("bing_wallpaper_enabled")
-        val wallpaperRegion = stringPreferencesKey("wallpaper_region")
         val backgroundImageMode = intPreferencesKey("background_image_mode")
         val customBackgroundUri = stringPreferencesKey("custom_background_uri")
         val autoRunScripts = booleanPreferencesKey("auto_run_scripts")
@@ -69,7 +67,6 @@ class SoraPreferences(private val context: Context) {
             searchEngineId = prefs[Keys.searchEngine] ?: "bing",
             colorMode = prefs[Keys.colorMode] ?: 0,
             bingWallpaperEnabled = prefs[Keys.bingWallpaper] ?: false,
-            wallpaperRegion = prefs[Keys.wallpaperRegion] ?: "zh-CN",
             backgroundImageMode = prefs[Keys.backgroundImageMode]
                 ?: if (prefs[Keys.bingWallpaper] == true) 1 else 0,
             customBackgroundUri = prefs[Keys.customBackgroundUri] ?: "",
@@ -119,9 +116,6 @@ class SoraPreferences(private val context: Context) {
 
     suspend fun setBingWallpaperEnabled(enabled: Boolean) =
         context.soraDataStore.edit { it[Keys.bingWallpaper] = enabled }
-
-    suspend fun setWallpaperRegion(region: String) =
-        context.soraDataStore.edit { it[Keys.wallpaperRegion] = region }
 
     suspend fun setBackgroundImageMode(mode: Int) =
         context.soraDataStore.edit { it[Keys.backgroundImageMode] = mode }

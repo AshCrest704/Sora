@@ -218,7 +218,6 @@ fun SoraApp(
                                     bottomPadding = pageBottomPadding,
                                     onClearWebsiteData = onClearWebsiteData,
                                     onSetSearchEngine = viewModel::setSearchEngine,
-                                    onSetWallpaperRegion = viewModel::setWallpaperRegionPreference,
                                     onSetBackgroundImageMode = viewModel::setBackgroundImageMode,
                                     onSetCustomBackgroundUri = viewModel::setCustomBackgroundUri,
                                     onSetRestoreTabs = viewModel::setRestoreTabs,
