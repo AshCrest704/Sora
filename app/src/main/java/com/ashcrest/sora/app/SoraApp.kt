@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ashcrest.sora.bookmarks.BookmarksScreen
@@ -37,6 +38,7 @@ import com.ashcrest.sora.util.UrlResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -118,7 +120,16 @@ fun SoraApp(
             if (url != null) onOpenUrl(url)
         }
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0),
+        ) { innerPadding ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
             val wide = maxWidth >= 600.dp
             val railShouldExpand = maxWidth >= 1200.dp
             var railAutoExpanded by remember { mutableStateOf<Boolean?>(null) }
@@ -262,6 +273,7 @@ fun SoraApp(
                     defaultWindowInsetsPadding = false,
                 )
             }
+        }
         }
     }
 }

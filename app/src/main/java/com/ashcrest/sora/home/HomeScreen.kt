@@ -115,7 +115,6 @@ fun HomeScreen(
     val shaderSupported = remember { isRuntimeShaderSupported() }
     val blurActive = state.settings.blurEnabled && shaderSupported
     val contentBackdrop = rememberLayerBackdrop()
-    val wallpaperBackdrop = rememberLayerBackdrop()
     val scrollState = rememberScrollState()
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -164,8 +163,7 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(surface)
-                    .layerBackdrop(wallpaperBackdrop),
+                    .background(surface),
             ) {
                 Crossfade(
                     targetState = displayedLayer,
@@ -189,6 +187,52 @@ fun HomeScreen(
                     }
                 }
             }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .verticalScroll(scrollState, overscrollEffect = null)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .padding(bottom = bottomBarHeight + 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(if (wide) 56.dp else 38.dp))
+                SoraLogo()
+                Spacer(Modifier.height(22.dp))
+                SearchBox(wide = wide, onSearch = onSearch)
+                Spacer(Modifier.height(26.dp))
+                BookmarkSection(
+                    state = state,
+                    wide = wide,
+                    overWallpaper = showWallpaper,
+                    onOpenBookmark = onOpenBookmark,
+                    onEditBookmarks = onEditBookmarks,
+                    onRequestAdd = { showAddDialog = true },
+                    onDeleteBookmark = onDeleteBookmark,
+                    onMoveBookmark = onMoveBookmark,
+                )
+                Spacer(Modifier.height(14.dp))
+                Button(
+                    onClick = onEditBookmarks,
+                    cornerRadius = 50.dp,
+                    minWidth = 96.dp,
+                    minHeight = 40.dp,
+                    colors = ButtonDefaults.buttonColors(
+                        color = if (showWallpaper) Color.Black.copy(alpha = 0.34f)
+                        else MiuixTheme.colorScheme.secondaryContainer,
+                        contentColor = if (showWallpaper) Color.White
+                        else MiuixTheme.colorScheme.onSecondaryContainer,
+                    ),
+                ) {
+                    Text(
+                        text = if (state.editing) "完成" else "编辑",
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+            }
         }
 
         if (showWallpaper && blurActive) {
@@ -198,61 +242,14 @@ fun HomeScreen(
                     .height(statusBarHeight + 12.dp)
                     .align(Alignment.TopCenter)
                     .progressiveTextureBlur(
-                        backdrop = wallpaperBackdrop,
+                        backdrop = contentBackdrop,
                         shape = RoundedCornerShape(0.dp),
                         blurRadius = 20f,
                         gradient = ProgressiveBlur.Top,
                     )
             )
         }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .verticalScroll(scrollState, overscrollEffect = null)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .padding(bottom = bottomBarHeight + 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(if (wide) 56.dp else 38.dp))
-            SoraLogo()
-            Spacer(Modifier.height(22.dp))
-            SearchBox(wide = wide, onSearch = onSearch)
-            Spacer(Modifier.height(26.dp))
-            BookmarkSection(
-                state = state,
-                wide = wide,
-                overWallpaper = showWallpaper,
-                onOpenBookmark = onOpenBookmark,
-                onEditBookmarks = onEditBookmarks,
-                onRequestAdd = { showAddDialog = true },
-                onDeleteBookmark = onDeleteBookmark,
-                onMoveBookmark = onMoveBookmark,
-            )
-            Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = onEditBookmarks,
-                cornerRadius = 50.dp,
-                minWidth = 96.dp,
-                minHeight = 40.dp,
-                colors = ButtonDefaults.buttonColors(
-                    color = if (showWallpaper) Color.Black.copy(alpha = 0.34f)
-                    else MiuixTheme.colorScheme.secondaryContainer,
-                    contentColor = if (showWallpaper) Color.White
-                    else MiuixTheme.colorScheme.onSecondaryContainer,
-                ),
-            ) {
-                Text(
-                    text = if (state.editing) "完成" else "编辑",
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-        }
     }
-
     BookmarkEditorDialog(
         show = showAddDialog,
         bookmark = null,
